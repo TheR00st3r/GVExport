@@ -16,7 +16,7 @@ RUN printf 'memory_limit=512M\nmax_input_vars=10000\n' > /usr/local/etc/php/conf
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 # The development branch, because that is what this fork has to be compatible with
-ADD https://github.com/fisharebest/webtrees.git#main /var/www/html
+ADD https://github.com/TheR00st3r/webtrees.git#main /var/www/html
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist \
  && chown -R www-data:www-data data resources/lang # compiled translations are written on first use
 

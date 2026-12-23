@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths: [app/**, resources/**, module.php, config.php, docker/**, .github/workflows/docker.yml]
-  workflow_dispatch: # to get the newest version of webtrees and PHP
+  workflow_dispatch: # after changes in the webtrees fork, or to update PHP
 
 concurrency:
   group: ${{ github.workflow }}
