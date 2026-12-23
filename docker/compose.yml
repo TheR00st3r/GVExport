@@ -1,0 +1,25 @@
+# Local webtrees (development branch) with this working copy mounted as a module.
+# Run from the repository root:
+#
+#   Start:       docker compose -f docker/compose.yml up -d --build
+#   First setup: docker compose -f docker/compose.yml cp /path/to/tree.gdz webtrees:/tmp/tree.gdz
+#                docker compose -f docker/compose.yml exec -u www-data webtrees bash modules_v4/gvexport/docker/setup.sh familyhahn
+#   Stop:        docker compose -f docker/compose.yml stop
+#   Reset:       docker compose -f docker/compose.yml down -v     (deletes the imported data)
+#
+# http://localhost:8089 - login admin / admin123
+name: gvexport-dev
+
+services:
+  webtrees:
+    build:
+      context: .
+      target: webtrees
+    ports:
+      - "127.0.0.1:8089:80" # localhost only: weak password, real family data
+    volumes:
+      - ..:/var/www/html/modules_v4/gvexport:ro
+      - data:/var/www/html/data
+
+volumes:
+  data:

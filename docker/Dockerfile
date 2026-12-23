@@ -1,0 +1,30 @@
+# Two images: "webtrees" is for development and gets the module mounted, see compose.yml. The default is for
+# running it on a server and contains the module. Build it from the root of the repository:
+#   docker build -f docker/Dockerfile -t webtrees .
+FROM php:8.4-apache AS webtrees
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends graphviz fonts-dejavu fonts-liberation unzip \
+    libfreetype-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libicu-dev libzip-dev \
+ && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+ && docker-php-ext-install -j"$(nproc)" exif gd intl pdo_mysql zip \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN printf 'memory_limit=512M\nmax_input_vars=10000\n' > /usr/local/etc/php/conf.d/webtrees.ini \
+ && printf '<Directory /var/www/html>\n  FallbackResource /index.php\n</Directory>\n' > /etc/apache2/conf-enabled/webtrees.conf
+
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+
+# The development branch, because that is what this fork has to be compatible with
+ADD https://github.com/fisharebest/webtrees.git#main /var/www/html
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist \
+ && chown -R www-data:www-data data resources/lang # compiled translations are written on first use
+
+FROM webtrees
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+ && printf 'upload_max_filesize=64M\npost_max_size=64M\n' > /usr/local/etc/php/conf.d/upload.ini
+COPY module.php config.php latest-version.txt GPL-LICENSE.txt /var/www/html/modules_v4/GVExport/
+COPY app /var/www/html/modules_v4/GVExport/app
+COPY resources /var/www/html/modules_v4/GVExport/resources
+VOLUME /var/www/html/data
+HEALTHCHECK --interval=1m --timeout=10s --start-period=30s CMD curl -fsS -o /dev/null http://localhost/robots.txt
