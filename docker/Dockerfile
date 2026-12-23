@@ -1,6 +1,13 @@
 # Two images: "webtrees" is for development and gets the module mounted, see compose.yml. The default is for
 # running it on a server and contains the module. Build it from the root of the repository:
 #   docker build -f docker/Dockerfile -t webtrees .
+
+# The fork only contains the sources of its changes to the scripts and styles, so build them
+FROM node:24-slim AS assets
+ADD https://github.com/TheR00st3r/webtrees.git#main /src
+WORKDIR /src
+RUN npm ci --no-audit --no-fund && npm run build
+
 FROM php:8.4-apache AS webtrees
 
 RUN apt-get update \
@@ -17,7 +24,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 # The development branch, because that is what this fork has to be compatible with
 ADD https://github.com/TheR00st3r/webtrees.git#main /var/www/html
+COPY --from=assets /src/public /var/www/html/public
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist \
+ && php index.php build:compile-po-files \
  && chown -R www-data:www-data data resources/lang # compiled translations are written on first use
 
 FROM webtrees
