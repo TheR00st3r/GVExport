@@ -40,7 +40,7 @@ class Colour
      * @param $ratio
      * @return string
      */
-    function mergeWithColour(string $colour, int $ratio): string
+    function mergeWithColour(string $colour, float $ratio): string
     {
         list($red, $green, $blue) = $this->hexToRgb($colour);
         $intermediate_rgb = [];

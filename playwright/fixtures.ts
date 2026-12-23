@@ -63,7 +63,7 @@ async function loginAndSaveState(
     fileName: string,
     id: number
 ) {
-    const context = await browser.newContext({ baseURL });
+    const context = await browser.newContext({ baseURL, locale: 'en-GB' }); // The sign in button is found by its English text
     const page = await context.newPage();
     const account = await getLogin(role, id);
 
@@ -71,7 +71,7 @@ async function loginAndSaveState(
     await page.fill('#username', account.username);
     await page.fill('#password', account.password);
     await page.getByRole('button', { name: /sign in/i }).click();
-    await page.waitForURL('/tree/familytree/my-page');
+    await page.waitForURL(/my-page/);
 
     await context.storageState({ path: fileName });
     await context.close();

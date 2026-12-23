@@ -8,7 +8,7 @@ import { loadGVExport } from '../common/utils.ts'
  */
 test('I\'m logged in', async ({ page }) => {
         await page.goto('/module/_GVExport_/Chart/gvetest?xref=X1');        
-        await expect(page.getByRole('link', { name: 'Sign out' })).toContainText('Sign out');
+        await expect(page.locator('.menu-logout')).not.toHaveCount(0); // Another test may have changed the language
     });
 
 runSharedGeneralTests('user');

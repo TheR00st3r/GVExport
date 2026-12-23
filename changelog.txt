@@ -3,6 +3,33 @@
 	GVExport module for Webtrees
 =====================================================================
 
+Unreleased
+  - New       : Toolbar on the diagram to change the number of ancestor and descendant generations, and to show generation names, a timeline and an overview map
+  - New       : Ancestors and descendants of the person under the mouse are highlighted
+  - New       : Branches can be folded and unfolded in the diagram, folded branches are also left out of downloads
+  - New       : Context menu of individuals shows photo and life data, and can show the relationship to another person
+  - New       : Buttons on the diagram to zoom, to show the whole diagram, and to undo and redo changes (also with Ctrl+Z and Ctrl+Y)
+  - New       : Templates in the options sidebar to change several settings with one click
+  - New       : Diagram, menus and buttons can be used with the keyboard
+  - Changed   : The diagram is shown next to the options sidebar instead of behind it, the sidebar is closed at first on small screens
+  - Changed   : On phones the context menu opens at the bottom of the screen, and the toolbar is behind a button
+  - Changed   : Less common options in the context menu of individuals are shown after choosing "More options"
+  - Changed   : The diagram stays visible and in the same position while it is updated
+  - Changed   : Escape closes one thing at a time and no longer opens the options sidebar, resetting the settings has to be confirmed
+  - Changed   : Sections in the options sidebar can be collapsed, "General settings" is collapsed by default
+  - Changed   : Only the development version of webtrees (2.3) is supported
+  - Fix       : Translations of the module were not used with the development version of webtrees
+  - Fix       : Diagrams requested at the same time by guests could be mixed up in the browser view
+  - Fix       : Diagram search box did not open with the development version of webtrees
+  - Fix       : Colouring by age failed with the development version of webtrees, and never showed colours between the low and high colour
+  - Fix       : Diagram failed when step-siblings were included, and when colouring by shared notes, with the development version of webtrees
+  - Fix       : Settings page in the control panel, and downloads with photos, failed with the development version of webtrees
+  - Fix       : Diagram did not start in languages with line breaks in the translation, such as Dutch
+  - Fix       : Diagram failed for guests when labels for pedigrees other than birth were shown
+  - Fix       : Diagram failed when a shared note used for colouring had been deleted
+  - Fix       : Changes to the clippings cart could be lost while a diagram was generated
+  - Fix       : Reading the translations slowed down every page of webtrees
+
 Version 2.2.7 (2026-02-14)
   - New       : Added an option to remove an individual or family from the clippings cart
   - New       : Added option to show occupation of individuals

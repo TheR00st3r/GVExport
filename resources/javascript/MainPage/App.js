@@ -6,6 +6,8 @@
 const App = {
     // This function is run when the page is loaded
     async pageLoaded() {
+        // Show the diagram first when there is no space for the settings next to it
+        if (window.innerWidth < UI.SIDE_BY_SIDE_WIDTH) UI.hideSidebar();
         if (firstRender) {
             const loggedIn = await Data.api.isUserLoggedIn();
             if (!loggedIn) {
@@ -32,6 +34,14 @@ const App = {
         // Listen for fullscreen change
         UI.handleFullscreen();
         Diagram.search.setup();
+        Interactive.init();
+        UndoHistory.init();
+        Form.presets.init();
+        UI.keyboardAccess.init();
+        window.addEventListener('resize', UI.layout);
+        // The header and footer can change their size until everything is loaded
+        window.addEventListener('load', UI.layout);
+        document.getElementById('gve_reset').addEventListener('click', UI.confirmReset);
 
         if (document.getElementById("diagtype_simple") != null) {
             handleSimpleDiagram();
@@ -80,8 +90,7 @@ const App = {
         })
         document.addEventListener("keydown", function(e) {
             if (e.key === "Esc" || e.key === "Escape") {
-                document.querySelector(".sidebar").hidden ? UI.showSidebar(e) : UI.hideSidebar(e);
-                UI.helpPanel.hideHelpSidebar(e);
+                UI.closeTopmost(e.target);
             }
         });
         let marriagetypeEl = form.querySelector("#show_marriage_type");
@@ -100,7 +109,7 @@ const App = {
 
         document.addEventListener("mousedown", function(event) {
             // Hide diagram context menu if clicked off a tile
-            if (event.target.closest('.settings_ellipsis_menu_item') == null && event.target.parentElement?.id !== 'menu-info') {
+            if (event.target.closest('.settings_ellipsis_menu_item, .gve-card') == null && event.target.parentElement?.id !== 'menu-info') {
                 UI.contextMenu.clearContextMenu();
             }
         });

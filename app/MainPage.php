@@ -32,7 +32,7 @@ class MainPage
      */
     public static function addInfoButton(string $helpType): string
     {
-        return "<span class=\"info-icon btn btn-primary\" data-help=\"$helpType\" onclick='UI.helpPanel.clickInfoIcon(event)'>i</span>";
+        return "<span class=\"info-icon btn btn-primary\" data-help=\"$helpType\" title=\"" . I18N::translate('Help') . "\" onclick='UI.helpPanel.clickInfoIcon(event)'>i</span>";
     }
 
     /**

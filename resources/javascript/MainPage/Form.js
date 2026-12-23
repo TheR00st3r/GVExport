@@ -23,25 +23,88 @@ const Form = {
      * @param xref xref of tile we want to keep in the same position
      */
     handleFormChange(xref = null, xrefType = 'indi') {
-    if (autoUpdate) {
-            // If xref has been nominated, calculate the position on screen, so we can keep it in the same place
-            if (xref) {
-                let [found, x, y] = UI.tile.getElementPositionFromXref(xref, xrefType);
-                if (found) {
-                    let transform = panzoomInst.getTransform();
-                    // Why is this 1 1/3 number needed?
-                    let zoomBase = transform.scale * (1 + 1 / 3);
-                    let zoom_value = zoomBase * parseFloat(document.getElementById("dpi").value) / 72;
-                    const rendering = document.getElementById('rendering');
-                    const svg = rendering.getElementsByTagName('svg')[0];
-                    updateRender(x*zoom_value + transform.x, parseFloat(svg.getAttribute('height'))*zoomBase + y*zoom_value + transform.y, transform.scale, xref, xrefType);
-                } else {
-                    updateRender();
-                }
-            // Nothing fancy happening, just update
-            } else {
-                updateRender();
-            }
+        if (autoUpdate) Form.updateKeepingPosition(xref, xrefType);
+    },
+
+    /**
+     * Update the diagram
+     *
+     * @param xref xref of tile we want to keep in the same position
+     */
+    updateKeepingPosition(xref = null, xrefType = 'indi') {
+        const position = xref ? Form.getTilePosition(xref, xrefType) : null;
+        if (position) {
+            updateRender(position.x, position.y, position.zoom, xref, xrefType);
+        // Nothing fancy happening, just update
+        } else {
+            updateRender();
+        }
+    },
+
+    /**
+     * Where a tile is on the screen, in the form UI.scrollToRecord() needs to put it in the same place again
+     *
+     * @returns {{x: number, y: number, zoom: number}|null} null if the tile isn't in the diagram
+     */
+    getTilePosition(xref, xrefType = 'indi') {
+        const svg = document.querySelector('#rendering svg');
+        if (!svg) return null; // Still loading
+        const [found, x, y] = UI.tile.getElementPositionFromXref(xref, xrefType);
+        if (!found) return null;
+        const transform = panzoomInst.getTransform();
+        // Why is this 1 1/3 number needed?
+        const zoomBase = transform.scale * (1 + 1 / 3);
+        const zoom_value = zoomBase * parseFloat(document.getElementById("dpi").value) / 72;
+        return {
+            x: x * zoom_value + transform.x,
+            y: parseFloat(svg.getAttribute('height')) * zoomBase + y * zoom_value + transform.y,
+            zoom: transform.scale
+        };
+    },
+
+    /**
+     * Change several fields at once, with only one update of the diagram
+     *
+     * @param {[HTMLElement, string|boolean][]} values fields with their new value, or true/false for checkboxes and radio buttons
+     */
+    setFields(values) {
+        const autoUpdatePrior = autoUpdate;
+        autoUpdate = false;
+        const changed = values.filter(([field, value]) => (typeof value === 'boolean' ? field.checked : field.value) !== value);
+        changed.forEach(([field, value]) => typeof value === 'boolean' ? field.checked = value : field.value = value);
+        // Some fields show or hide others
+        changed.forEach(([field]) => field.dispatchEvent(new Event('change', {bubbles: true})));
+        Form.settings.updateSubgroups();
+        autoUpdate = autoUpdatePrior;
+    },
+
+    /**
+     * Combinations of settings that can be applied with one click
+     */
+    presets: {
+        definitions: {
+            family: {include_ancestors: true, ancestor_levels: 2, include_descendants: true, descendant_levels: 2, include_siblings: true, include_all_relatives: true, include_spouses: true, include_all: false},
+            ancestors: {include_ancestors: true, ancestor_levels: 4, include_descendants: false, include_siblings: false, include_all_relatives: false, include_spouses: false, include_all: false},
+            descendants: {include_ancestors: false, include_descendants: true, descendant_levels: 4, include_siblings: false, include_all_relatives: false, include_spouses: true, include_all: false},
+            compact: {show_photos: false, show_birthdate: true, bd_type_y: true, show_birthplace: false, show_death_date: true, dd_type_y: true, show_death_place: false, show_burial_date: false, show_burial_place: false, show_indi_occupation: false, show_marriages: true, show_marriage_date: true, md_type_y: true, show_marriage_place: false},
+            detailed: {show_photos: true, show_birthdate: true, bd_type_gedcom: true, show_birthplace: true, show_death_date: true, dd_type_gedcom: true, show_death_place: true, show_indi_occupation: true, show_marriages: true, show_marriage_date: true, md_type_gedcom: true, show_marriage_place: true},
+        },
+
+        init() {
+            document.querySelectorAll('#gve_presets [data-preset]').forEach((button) => {
+                button.addEventListener('click', () => Form.presets.apply(button.dataset.preset));
+            });
+        },
+
+        apply(name) {
+            const values = Object.entries(Form.presets.definitions[name]).map(([id, value]) => {
+                const field = document.getElementById(id);
+                // The number of generations is limited depending on the user
+                return [field, typeof value === 'number' ? Math.min(value, parseInt(field.max)).toString() : value];
+            });
+            Form.setFields(values);
+            Interactive.updateLevels();
+            Form.handleFormChange();
         }
     },
 
@@ -302,6 +365,9 @@ const Form = {
             let dropdown = document.getElementById('diagram_search_box');
             if (typeof dropdown.tomselect !== 'undefined') {
                 dropdown.tomselect.focus();
+                // Newer versions of webtrees don't open the list when the box gets the focus
+                dropdown.tomselect.open();
+                el.querySelector('.dropdown-input')?.focus();
             }
         }
     },
@@ -941,7 +1007,23 @@ const Form = {
                     }
                 }
             });
-            // Make sure show/hide groups are set right now that we changed the settings
+            Form.settings.updateSubgroups();
+            toggleUpdateButton();
+            if (autoUpdatePrior) {
+                if (firstRender) {
+                    firstRender = false;
+                } else {
+                    updateRender();
+                }
+                autoUpdate = true;
+            }
+            refreshIndisFromXREFS(false);
+        },
+
+        /**
+         * Make sure show/hide groups are set right after settings were changed
+         */
+        updateSubgroups() {
             Form.showHideMatchDropdown('output_type', 'server_pdf_subgroup', 'pdf|svg|jpg')
             Form.showHideMatchCheckbox('mark_not_related', 'mark_related_subgroup');
             Form.showHideMatchCheckbox('show_birthdate', 'birth_date_subgroup');
@@ -956,16 +1038,6 @@ const Form = {
             Form.showHideMatchCheckbox('show_marriages', 'marriages_subgroup');
             setSavedDiagramsPanel();
             Form.showHide(document.getElementById('arrow_group'),document.getElementById('colour_arrow_related').checked)
-            toggleUpdateButton();
-            if (autoUpdatePrior) {
-                if (firstRender) {
-                    firstRender = false;
-                } else {
-                    updateRender();
-                }
-                autoUpdate = true;
-            }
-            refreshIndisFromXREFS(false);
         },
 
         /**
@@ -1054,8 +1126,9 @@ const Form = {
         // Element may not exist - e.g. clippings cart module disabled
         if (el) {
             el.innerText = count;
-            // Disable our fields again by indicating cart is enabled (only if items in cart)
-            if (count === 0) {
+            // Disable our fields again by indicating cart is enabled (only if there is someone in the cart, the
+            // photos of people that were removed stay in it)
+            if (!hasIndiOrFam) {
                 Form.toggleCart(false);
             } else {
                 if (cartempty) {

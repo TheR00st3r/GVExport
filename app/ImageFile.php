@@ -29,6 +29,14 @@ class ImageFile
 
 
     /**
+     * The directory on the server that holds the media files of the tree
+     */
+    public static function getMediaPath(Tree $tree): string
+    {
+        return Site::getPreference('INDEX_DIRECTORY') . $tree->mediaFolder();
+    }
+
+    /**
      *  Return the image path for including in diagram
      *
      * @param int $quality      JPEG quality setting
@@ -38,7 +46,7 @@ class ImageFile
     public function getImageLocation(int $quality, bool $convert): string
     {
         $filename = $this->mediaFile->filename();
-        $full_media_path = Site::getPreference('INDEX_DIRECTORY') . $this->tree->getPreference('MEDIA_DIRECTORY') . $filename;
+        $full_media_path = self::getMediaPath($this->tree) . $filename;
         // If SVG then scale image and provide location of temp file
         if ($_REQUEST["vars"]["output_type"] == "svg" || $_REQUEST["vars"]["output_type"] == "pdf") {
             $temp_dir = (new File())->sys_get_temp_dir_my();
@@ -73,7 +81,7 @@ class ImageFile
      */
     private function loadImage(string $filepath)
     {
-        $this->type = exif_imagetype($filepath);
+        $this->type = (int) @exif_imagetype($filepath);
         switch ($this->type) {
             case IMAGETYPE_GIF:
                 $image = @imageCreateFromGif($filepath);

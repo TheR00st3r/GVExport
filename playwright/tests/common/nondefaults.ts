@@ -399,8 +399,17 @@ export async function setNonDefaults(page: Page, admin: Boolean) {
         await page.getByRole('button', { name: 'save' }).click();
         await expect(page.getByRole('alert')).toContainText('The preferences for the module ‘GVExport’ have been updated.');
     } else {
+        // Reloading the page while the settings are being saved would load a mix of old and new values
+        const saved = page.waitForResponse((response) => {
+            const data = response.request().postData() ?? '';
+            return data.includes('browser=true') && !data.includes('json_data=');
+        });
         await page.getByRole('button', { name: 'Update' }).click();
-        await expect(page.locator('.toast-message').filter({ hasText: 'Generated' })).toBeVisible();
+        await saved;
+        if (await page.locator('.menu-logout').count() === 0) {
+            // Guests have their settings stored in the browser
+            await expect.poll(() => page.evaluate(() => JSON.stringify({...localStorage}))).toMatch(/xref_list\W+X2/);
+        }
     }
 }
 

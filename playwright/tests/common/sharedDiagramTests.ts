@@ -28,4 +28,18 @@ export function runSharedDiagramTests(role: 'guest' | 'user') {
         svgHtml = await page.locator('#rendering svg').innerHTML();
         expect(svgHtml).not.toContain('media-thumbnail');
     });
+
+    // Guests don't see the age of living people
+    if (role === 'user') test('colour by age blends between the low and high colour', async ({ page }) => {
+        await loadGVExport(page);
+        await toggleAdvancedPanels(page);
+        await toggleSettingsSubgroups(page);
+        await page.locator('#bg_col_type').selectOption({ label: 'Based on age' });
+
+        // Jane was born in 1961, so she is between the ages of the low colour (0) and the high colour (100)
+        const colours = () => page.locator('#rendering g.node').filter({ hasText: 'Jane Smith' }).locator('polygon')
+            .evaluateAll((elements) => elements.map((element) => element.getAttribute('fill')));
+        // Red falls from cc to 55 while green rises from 55 to cc, blue stays the same
+        await expect.poll(async () => (await colours()).some((colour) => /^#(?!cc55|55cc)[0-9a-f]{4}55$/.test(colour ?? ''))).toBe(true);
+    });
 }

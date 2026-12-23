@@ -199,6 +199,19 @@ const Data = {
     },
 
     /**
+     * Retrieve the summary shown when clicking an individual
+     *
+     * @param xref
+     * @returns {Promise<unknown>}
+     */
+    getIndividualCard(xref) {
+        return Data.callAPI({
+            "type": REQUEST_TYPE_GET_INDIVIDUAL_CARD,
+            "xref": xref,
+        });
+    },
+
+    /**
      * Retrieved the shared note view
      *
      * @returns {Promise<unknown>}

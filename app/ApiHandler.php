@@ -101,6 +101,9 @@ class ApiHandler
                 case "get_help":
                     $this->getHelp();
                     break;
+                case "get_individual_card":
+                    $this->getIndividualCard();
+                    break;
                 case "get_shared_note_form":
                     $this->getSharedNoteForm();
                     break;
@@ -439,6 +442,23 @@ class ApiHandler
             // API call successful, even though help information not found
             $this->response_data['response'] = view($this->module->name() . '::MainPage/Help/' . $help->getHelpLocation(Help::NOT_FOUND) . Help::NOT_FOUND);
         }
+    }
+
+    /**
+     * Retrieve the summary of an individual shown above the tile's context menu
+     *
+     * @return void
+     */
+    private function getIndividualCard(): void
+    {
+        $xref = $this->json['xref'] ?? '';
+        $individual = is_string($xref) && FormSubmission::isXrefListValid($xref) ? Registry::individualFactory()->make($xref, $this->tree) : null;
+        if ($individual === null || !$individual->canShowName()) {
+            $this->setFailResponse('Invalid XREF', 'E19');
+            return;
+        }
+        $this->response_data['success'] = true;
+        $this->response_data['response'] = view($this->module->name() . '::MainPage/IndividualCard', ['individual' => $individual]);
     }
 
     /**

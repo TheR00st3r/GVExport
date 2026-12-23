@@ -684,16 +684,16 @@ class Person
      */
     private function getAgeColour(?Individual $individual, int $context): string
     {
-        $age = '';
+        $age = -1;
         if ($individual !== null) {
             if ($individual->isDead()) {
-                $age = (string)new Age($individual->getBirthDate(), $individual->getDeathDate());
+                $age = (new Age($individual->getBirthDate(), $individual->getDeathDate()))->ageYears();
             } else {
                 $today = new Date(strtoupper(date('d M Y')));
-                $age = (string)new Age($individual->getBirthDate(), $today);
+                $age = (new Age($individual->getBirthDate(), $today))->ageYears();
             }
         }
-        if ($age === '') {
+        if ($age < 0) {
             switch ($context) {
                 case Settings::OPTION_BACKGROUND_AGE_COLOUR:
                     return $this->dot->settings['indi_background_age_unknown_col'];
@@ -702,8 +702,6 @@ class Person
                 case Settings::OPTION_STRIPE_AGE_COLOUR:
                     return $this->dot->settings['indi_stripe_age_unknown_col'];
             }
-        } else {
-            $age = (int) $age;
         }
         switch ($context) {
             case Settings::OPTION_BACKGROUND_AGE_COLOUR:

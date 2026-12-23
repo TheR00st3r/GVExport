@@ -1,0 +1,47 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+
+/**
+ * Controls shown on top of the diagram, see Interactive.js
+ */
+
+$levels = [
+    'ancestor'   => [I18N::translate('Ancestors'), I18N::translate('Fewer generations of ancestors'), I18N::translate('More generations of ancestors')],
+    'descendant' => [I18N::translate('Descendants'), I18N::translate('Fewer generations of descendants'), I18N::translate('More generations of descendants')],
+];
+$options = [
+    'bands'    => [I18N::translate('Generations'), I18N::translate('Show the name of each generation')],
+    'lineage'  => [I18N::translate('Lines'), I18N::translate('Highlight ancestors and descendants of the person under the mouse')],
+    'timeline' => [I18N::translate('Timeline'), I18N::translate('Show who was alive in a chosen year')],
+    'minimap'  => [I18N::translate('Overview'), I18N::translate('Show an overview map of large diagrams')],
+];
+$view_buttons = [
+    'zoom-in'  => [I18N::translate('Zoom in'), '<path d="M8 3v10M3 8h10"/>'],
+    'zoom-out' => [I18N::translate('Zoom out'), '<path d="M3 8h10"/>'],
+    'fit'      => [I18N::translate('Show whole diagram'), '<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="M8 5v3M5 11V8h6v3"/>'],
+    'undo'     => [I18N::translate('Undo'), '<path d="M6 3 2.5 6.5 6 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7"/>'],
+    'redo'     => [I18N::translate('Redo'), '<path d="m10 3 3.5 3.5L10 10M13 6.5H6.5a3.5 3.5 0 0 0 0 7H9"/>'],
+];
+?>
+<div id="gve_toolbar" class="d-print-none">
+    <button type="button" id="gve_toolbar_toggle" aria-expanded="false"><?= I18N::translate('View options') ?></button>
+    <?php foreach ($levels as $type => [$label, $fewer, $more]) : ?>
+        <div class="gve-stepper" role="group" aria-label="<?= $label ?>">
+            <span><?= $label ?></span>
+            <button type="button" data-level="<?= $type ?>" data-step="-1" title="<?= $fewer ?>" aria-label="<?= $fewer ?>">−</button>
+            <output id="gve_<?= $type ?>_level"></output>
+            <button type="button" data-level="<?= $type ?>" data-step="1" title="<?= $more ?>" aria-label="<?= $more ?>">+</button>
+        </div>
+    <?php endforeach; ?>
+    <?php foreach ($options as $option => [$label, $title]) : ?>
+        <button type="button" data-option="<?= $option ?>" title="<?= $title ?>" aria-pressed="false"><?= $label ?></button>
+    <?php endforeach; ?>
+</div>
+<div id="gve_view_buttons" class="d-print-none">
+    <?php foreach ($view_buttons as $action => [$title, $icon]) : ?>
+        <button type="button" data-action="<?= $action ?>" title="<?= $title ?>" aria-label="<?= $title ?>">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><?= $icon ?></svg>
+        </button>
+    <?php endforeach; ?>
+</div>

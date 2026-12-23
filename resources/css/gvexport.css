@@ -332,6 +332,7 @@ span.NAME {
 }
 
 #render_button_container {
+    z-index: 2;
     position: absolute;
     top: 0;
     right: 10px;
@@ -526,8 +527,79 @@ span.NAME {
     display: block;
 }
 
+button.settings_ellipsis_menu_item {
+    width: 100%;
+    padding: 2px 5px 2px 0;
+    border: none;
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+
+button.settings_ellipsis_menu_item:hover {
+    background-color: rgba(13, 110, 253, 0.12);
+}
+
+#context_list:not(.gve-show-all) .gve-more ~ .settings_ellipsis_menu_item, .gve-show-all .gve-more {
+    display: none;
+}
+
+/* On phones the menu comes in from the bottom */
+@media screen and (max-width: 600px) {
+    #context_menu {
+        position: fixed !important;
+        inset: auto 0 0 0 !important;
+        max-height: 75vh;
+        padding: 10px;
+        overflow-y: auto;
+        border-width: 1px 0 0 0;
+        border-radius: 12px 12px 0 0;
+        white-space: normal;
+        animation: gve-slide-up 0.2s ease-out;
+    }
+
+    #context_menu::before, #context_menu::after {
+        display: none;
+    }
+
+    button.settings_ellipsis_menu_item {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    /* There is no space next to the diagram for these */
+    .sidebar_toggle, .help-toggle {
+        position: static;
+        transform: none;
+        margin: 0 0 8px 0;
+    }
+
+    .sidebar_toggle .btn, .help-toggle .btn {
+        padding: 6px 8px;
+        font-size: 0.9em;
+    }
+
+    .sidebar_toggle:not([hidden]), .help-toggle:not([hidden]) {
+        display: inline-block;
+    }
+}
+
+@keyframes gve-slide-up {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #context_menu {
+        animation: none !important;
+    }
+}
+
 .settings_ellipsis_menu_icon {
     display: inline-block;
+    flex-shrink: 0;
     width: 30px;
 }
 
@@ -659,4 +731,360 @@ h4 {
 .vspace-10 {
     margin-top: 10px;
     margin-bottom: 10px;
+}
+
+/* Interactive features on top of the diagram, see Interactive.js */
+#gve_toolbar {
+    position: absolute;
+    top: 8px;
+    right: 60px;
+    max-width: calc(100% - 70px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    z-index: 1;
+    /* The gaps between the buttons belong to the diagram */
+    pointer-events: none;
+}
+
+#gve_toolbar > * {
+    pointer-events: auto;
+}
+
+#gve_toolbar_toggle, .gve-small #gve_toolbar:not(.gve-open) > :not(#gve_toolbar_toggle) {
+    display: none;
+}
+
+.gve-small #gve_toolbar_toggle {
+    display: block;
+}
+
+#gve_view_buttons {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#gve_view_buttons button {
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 5px;
+    background-color: var(--bs-body-bg, white);
+    color: var(--bs-body-color, black);
+}
+
+#gve_view_buttons button:disabled {
+    color: #999999;
+    cursor: default;
+}
+
+#gve_view_buttons [data-action="undo"] {
+    margin-top: 8px;
+}
+
+#gve_view_buttons svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The last diagram, while the new one is loading */
+#gve_previous {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+#gve_presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#gve_presets button {
+    padding: 3px 12px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 15px;
+    background-color: var(--bs-body-bg, white);
+    color: var(--bs-body-color, black);
+}
+
+#gve_presets button:hover:not(:disabled) {
+    border-color: #0b5ed7;
+}
+
+#gve_presets button:disabled {
+    opacity: 0.4;
+}
+
+#render-container [role="button"]:focus-visible, #render-container button:focus-visible, #rendering a:focus-visible {
+    outline: 3px solid #0b5ed7;
+    outline-offset: 1px;
+}
+
+#gve_toolbar > *, #gve_focus_bar, #gve_timeline {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 5px;
+    padding: 3px 8px;
+    background-color: var(--bs-body-bg, white);
+    color: var(--bs-body-color, black);
+    font-size: 0.9em;
+}
+
+#gve_toolbar button[aria-pressed="true"] {
+    background-color: #0b5ed7;
+    border-color: #0b5ed7;
+    color: white;
+}
+
+#gve_toolbar button:disabled {
+    opacity: 0.4;
+}
+
+.gve-stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.gve-stepper button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    line-height: 1;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+}
+
+.gve-stepper output {
+    min-width: 1.2em;
+    text-align: center;
+    font-weight: bold;
+}
+
+/* Moved and zoomed together with the diagram */
+#gve_layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+}
+
+#rendering {
+    position: relative;
+}
+
+.gve-band {
+    position: absolute;
+    display: none;
+}
+
+.gve-show-bands .gve-band {
+    display: block;
+}
+
+.gve-band-odd {
+    background-color: rgba(13, 110, 253, 0.1);
+}
+
+.gve-band-main {
+    background-color: rgba(255, 193, 7, 0.18);
+}
+
+#gve_band_labels {
+    display: none;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.gve-show-bands #gve_band_labels {
+    display: block;
+}
+
+#gve_band_labels span {
+    position: absolute;
+    right: 60px;
+    transform: translateY(-50%);
+    padding: 1px 8px;
+    border-radius: 10px;
+    background-color: rgba(33, 37, 41, 0.8);
+    color: white;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+#gve_band_labels.gve-horizontal span {
+    right: auto;
+    top: 90px;
+    transform: translateX(-50%);
+}
+
+.gve-small #gve_band_labels.gve-horizontal span {
+    top: 55px;
+}
+
+.gve-fold {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border: 1px solid #0b5ed7;
+    border-radius: 9px;
+    background-color: #0b5ed7;
+    color: white;
+    font-size: 12px;
+    line-height: 1;
+    pointer-events: auto;
+}
+
+/* Folding is possible nearly everywhere, so keep these in the background until needed */
+.gve-fold-open {
+    border-color: #606060;
+    background-color: white;
+    color: #333333;
+    opacity: 0.45;
+}
+
+/* Bigger buttons for fingers */
+@media (pointer: coarse) {
+    .gve-fold {
+        min-width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        font-size: 16px;
+        transform: translate(-50%, -50%) scale(var(--gve-grow, 1));
+    }
+
+    .gve-fold::after {
+        content: "";
+        position: absolute;
+        inset: -8px;
+    }
+
+    #gve_toolbar > button, .gve-stepper button, #gve_view_buttons button, #gve_presets button {
+        min-width: 40px;
+        min-height: 40px;
+    }
+}
+
+.gve-fold:hover, .gve-fold:focus-visible {
+    opacity: 1;
+    box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.4);
+}
+
+.gve-focus [data-gve-tile]:not([data-gve-lit]), .gve-focus .edge:not([data-gve-lit]) {
+    opacity: 0.15;
+}
+
+.gve-show-timeline [data-gve-unsure] {
+    opacity: 0.45;
+}
+
+.gve-show-timeline [data-gve-out] {
+    opacity: 0.12;
+}
+
+#gve_focus_bar {
+    position: absolute;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 80%;
+}
+
+#gve_focus_close {
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 1.3em;
+    line-height: 1;
+}
+
+#gve_minimap {
+    display: none;
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    border: 1px solid var(--bs-border-color);
+    background-color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    touch-action: none;
+}
+
+.gve-show-minimap #gve_minimap:not([hidden]) {
+    display: block;
+}
+
+#gve_timeline {
+    display: none;
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.gve-show-timeline #gve_timeline:not([hidden]) {
+    display: flex;
+}
+
+.gve-small #gve_timeline {
+    left: 60px;
+    right: 10px;
+    transform: none;
+}
+
+.gve-small.gve-show-timeline #gve_minimap {
+    bottom: 60px;
+}
+
+#gve_year {
+    width: min(300px, 40vw);
+}
+
+.gve-card {
+    display: flex;
+    gap: 10px;
+    max-width: 340px;
+    margin-bottom: 5px;
+    padding: 5px 15px 8px 5px;
+    border-bottom: 1px solid var(--bs-border-color);
+    white-space: normal;
+}
+
+.gve-card-image {
+    max-width: 60px;
+    max-height: 80px;
+}
+
+.gve-card-generation {
+    font-style: italic;
+}
+
+.gve-section > summary {
+    cursor: pointer;
+}
+
+.gve-section > summary h3 {
+    display: inline-block;
 }

@@ -1,0 +1,28 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Individual;
+
+/**
+ * Summary of an individual, shown above the context menu of a tile
+ *
+ * @var Individual $individual
+ */
+
+$events = [
+    [I18N::translate('Birth'), $individual->getBirthDate(), $individual->getBirthPlace()],
+    [I18N::translate('Death'), $individual->getDeathDate(), $individual->getDeathPlace()],
+];
+?>
+<div class="gve-card">
+    <?= $individual->displayImage(60, 80, 'contain', ['class' => 'gve-card-image']) ?>
+    <div>
+        <strong><?= $individual->fullName() ?></strong>
+        <?php foreach ($events as [$label, $date, $place]) : ?>
+            <?php if ($date->isOK() || $place->gedcomName() !== '') : ?>
+                <div><?= $label ?>: <?= $date->display() ?> <?= $place->shortName() ?></div>
+            <?php endif; ?>
+        <?php endforeach; ?>
+        <div class="gve-card-generation"></div>
+    </div>
+</div>

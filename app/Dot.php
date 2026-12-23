@@ -41,7 +41,7 @@ use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\MediaFile;
 use Psr\Http\Message\StreamFactoryInterface;
 use Fisharebest\Webtrees\Gedcom;
-use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
+use Fisharebest\Webtrees\Http\Exceptions\HttpForbiddenException;
 
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Elements\AdoptedByWhichParent;
@@ -65,6 +65,8 @@ class Dot
 	var array $settings = array();
 	/** @var array<string> */
 	var array $messages = array(); // messages for toast system
+	/** @var array<string,array<mixed>> Who is related to whom, used by the interactive browser view */
+	public array $structure = [];
 	private const ERROR_CHAR = "E:"; // Messages that start with this will be highlighted
 	private Tree $tree;
 	public string $debug_string = "";
@@ -229,6 +231,94 @@ class Dot
 		}
 	}
 
+	/**
+	 * Describes people and families in the diagram for the interactive features of the browser view
+	 *
+	 * @return array<string,array<mixed>>
+	 */
+	private function getStructure(): array
+	{
+		$combined = $this->settings["diagram_type"] == "combined";
+		$max_age = (int) $this->tree->getPreference('MAX_ALIVE_AGE', '120');
+		$people = [];
+		foreach (array_keys($this->individuals) as $pid) {
+			$pid = (string) $pid;
+			$i = $this->getUpdatedPerson($pid);
+			if ($i === null) {
+				continue;
+			}
+			// Relatives that exist but are outside the diagram, so the user can be offered to add them
+			$more_up = false;
+			foreach ($i->childFamilies() as $f) {
+				$more_up = $more_up || $this->hasMissing($f->spouses());
+			}
+			$more_down = false;
+			foreach ($i->spouseFamilies() as $f) {
+				$more_down = $more_down || $this->hasMissing($f->children());
+			}
+			$birth = $i->getBirthDate()->gregorianYear();
+			$death = $i->getDeathDate()->gregorianYear();
+			$people[$pid] = [
+				'name' => html_entity_decode(strip_tags($i->fullName()), ENT_QUOTES | ENT_HTML5),
+				'node' => $combined ? null : self::convertID($pid),
+				'birth' => $birth ?: null,
+				// Without a death date, assume dead people did not get older than webtrees considers possible
+				'death' => $death ?: ($birth && $i->isDead() ? $birth + $max_age : null),
+				'more_up' => $more_up,
+				'more_down' => $more_down,
+			];
+		}
+
+		$families = [];
+		foreach ($this->families as $fid => $data) {
+			$fid = (string) $fid;
+			$f = $this->getUpdatedFamily($fid);
+			$parents = [$data["husb_id"] ?? "", $data["wife_id"] ?? "", $data["unkn_id"] ?? ""];
+			$children = [];
+			if ($f !== null) {
+				foreach ($f->spouses() as $spouse) {
+					$parents[] = $spouse->xref();
+				}
+				foreach ($f->children() as $child) {
+					$children[] = $child->xref();
+				}
+			}
+			$in_diagram = fn (string $pid): bool => isset($people[$pid]);
+			$families[$fid] = [
+				'node' => $combined ? $this->generateFamilyNodeName($fid) : self::convertID($fid),
+				'parents' => array_values(array_unique(array_filter($parents, $in_diagram))),
+				'children' => array_values(array_filter($children, $in_diagram)),
+			];
+		}
+
+		return ['people' => $people, 'families' => $families];
+	}
+
+	/**
+	 * @param iterable<Individual> $relatives
+	 * @return bool Whether any of them is not part of the diagram
+	 */
+	private function hasMissing(iterable $relatives): bool
+	{
+		foreach ($relatives as $relative) {
+			if (!isset($this->individuals[$relative->xref()])) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Leaves out the branches that the user has folded away in the browser
+	 */
+	private function removeFoldedRecords(): void
+	{
+		$folded = array_filter(explode(',', $this->settings['folded_xrefs'] ?? ''));
+		foreach ($folded as $xref) {
+			unset($this->individuals[$xref], $this->families[$xref]);
+		}
+	}
+
 	function createDOTDump(): string
 	{
 		// If no individuals in the clippings cart (or option chosen to override), use standard method
@@ -289,6 +379,12 @@ class Dot
 			$this->individuals = $enhancedLists['individuals'];
 			$this->families = $enhancedLists['families'];
 		}
+
+		// The browser needs to know about folded people too, so it can offer to unfold them
+		if (isset($_POST["browser"]) && $_POST["browser"] == "true") {
+			$this->structure = $this->getStructure();
+		}
+		$this->removeFoldedRecords();
 
 		// Create shared notes data
 		$sharednotes = new SharedNoteList($this->settings['sharednote_col_data'], $this->tree, $this->settings['sharednote_col_default']);
@@ -1378,7 +1474,17 @@ class Dot
 
 			// Add step-siblings
 			if ($sibl && $level < $ance_level && !$full) {
-				$fams = $i->childStepFamilies();
+				$parent_families = $i->childFamilies();
+				$fams = [];
+				foreach ($parent_families as $family) {
+					foreach ($family->spouses() as $parent) {
+						foreach ($parent->spouseFamilies() as $step_family) {
+							if (!$parent_families->contains($step_family)) {
+								$fams[$step_family->xref()] = $step_family;
+							}
+						}
+					}
+				}
 
 				// --- DEBUG ---
 				if ($this->settings["enable_debug_mode"]) {
@@ -2023,7 +2129,7 @@ class Dot
 		try {
 			$individual = Auth::checkIndividualAccess($child, true);
 			$family = Auth::checkFamilyAccess($family, true);
-		} catch (HttpAccessDeniedException $e) {
+		} catch (HttpForbiddenException $e) {
 			return '';
 		}
 

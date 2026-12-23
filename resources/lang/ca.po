@@ -741,7 +741,7 @@ msgstr "Copia manualment a continuació"
 #. If you save a version of the settings using the advanced settings saving option, if you select the same name as existing settings you will be prompted to overwrite the settings with this message:  https://s3.eu-west-1.amazonaws.com/po-pub/i/DTqDJMZW4xZejUnrsbe5H5fE.png
 #: 
 msgid "Overwrite settings '%s'?"
-msgstr "Sobreescriviu els paràmetres \\\"%s\\\"?"
+msgstr "Sobreescriviu els paràmetres \"%s\"?"
 
 #. Cancel button for modal prompt, for example:  https://s3.eu-west-1.amazonaws.com/po-pub/i/ftZQPpCgap1VOJEArq1KsL66.png
 #: 

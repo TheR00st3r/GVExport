@@ -7,7 +7,6 @@ use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\Media;
 use Fisharebest\Webtrees\MediaFile;
-use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Registry;
 
@@ -179,7 +178,7 @@ class ClippingsCartListEnhancer
 				$media_title = strip_tags($individual->fullName());
 				// If we are rendering in the browser, provide the URL, otherwise provide the server side file location
 				if (isset($_REQUEST["browser"]) && $_REQUEST["browser"] === "false") {
-					$pic = Site::getPreference('INDEX_DIRECTORY') . $this->tree->getPreference('MEDIA_DIRECTORY') . $mediaFile->filename();
+					$pic = ImageFile::getMediaPath($this->tree) . $mediaFile->filename();
 				} else {
 					$pic = str_replace("&", "%26", $mediaFile->imageUrl($this->dpi, $this->dpi, "contain"));
 				}

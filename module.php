@@ -254,6 +254,15 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
         } else {
             $vars_data = Validator::parsedBody($request)->array('vars');
             try {
+                // The browser view is answered without a file, because all guests share one temporary
+                // directory, and requests at the same time could receive each other's diagram
+                if (isset($_POST["browser"]) && $_POST["browser"] == "true") {
+                    return response(
+                        $this->createGraphVizDump($tree, $vars_data, $this->createTempDir()),
+                        self::httpStatusCode(200),
+                        ['content-type' => 'text/plain; charset=utf-8']
+                    );
+                }
                 $temp_dir = $this->saveDOTFile($tree, $vars_data);
             } catch (Exception $e) {
                 \Fisharebest\Webtrees\Log::addErrorLog('GVExport: failed to generate file: ' . $e);
@@ -262,10 +271,8 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
                 // once resolved, to avoid leaking server details to end users.
                 return Registry::responseFactory()->response('Failed to generate file: ' . $e->getMessage(), self::httpStatusCode(406));
             }
-            // If browser mode, output dot instead of selected file
-            $file_type = isset($_POST["browser"]) && $_POST["browser"] == "true" ? "dot" : $vars_data["output_type"];
 
-            $outputFile = new OutputFile($temp_dir, $file_type, $this);
+            $outputFile = new OutputFile($temp_dir, $vars_data["output_type"], $this);
             return $outputFile->downloadFile();
         }
     }
@@ -314,6 +321,18 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
     }
 
     /**
+     * @return string The user's temporary directory, created if needed
+     */
+    private function createTempDir(): string
+    {
+        $temp_dir = (new File())->sys_get_temp_dir_my() . "/" . md5((string) Auth::id());
+        if (!is_dir($temp_dir)) {
+            mkdir($temp_dir);
+        }
+        return $temp_dir;
+    }
+
+    /**
      * Creates and saves a DOT file
      *
      * @param array<mixed> $vars_data
@@ -322,11 +341,7 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
      */
     function saveDOTFile(Tree $tree, array $vars_data): string
     {
-        // Make a unique directory to the tmp dir
-        $temp_dir = (new File())->sys_get_temp_dir_my() . "/" . md5((string) Auth::id());
-        if (!is_dir("$temp_dir")) {
-            mkdir("$temp_dir");
-        }
+        $temp_dir = $this->createTempDir();
 
         // Create the dump
         $contents = $this->createGraphVizDump($tree, $vars_data, $temp_dir);
@@ -361,6 +376,7 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
             $response['messages'] = $dot->messages;
             $response['enable_debug_mode'] = $dot->debug_string;
             $response['dot'] = $out;
+            $response['structure'] = $dot->structure;
             try {
                 $response['settings'] = $settings->getSettingsJson($this, $tree, Settings::ID_MAIN_SETTINGS);
             } catch (Exception $e) {
@@ -370,7 +386,11 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
         } else {
             $r = $out;
         }
-        Diagram::updateRecordCount($dot->settings['time_token'], sizeof($dot->individuals), sizeof($dot->families), substr_count($out, '<IMG'));
+        // Only downloads need this. Changing the session here would undo changes made to it by requests at the same
+        // time, such as adding to the clippings cart
+        if (!isset($_POST["browser"]) || $_POST["browser"] != "true") {
+            Diagram::updateRecordCount($dot->settings['time_token'], sizeof($dot->individuals), sizeof($dot->families), substr_count($out, '<IMG'));
+        }
         return $r;
     }
 
@@ -420,6 +440,14 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
         $lang_dir   = $this->resourcesFolder() . 'lang/';
         $file       = $lang_dir . $language . '.mo';
         if (file_exists($file)) {
+            // webtrees 2.3 replaced the library used by earlier versions with its own class
+            if (!class_exists(Translation::class)) {
+                // It reads a few bytes at a time, which is slow when done directly from the disk
+                $stream = fopen('php://memory', 'w+b');
+                fwrite($stream, file_get_contents($file));
+                rewind($stream);
+                return \Fisharebest\Webtrees\I18N\Translation::fromMoStream($stream)->toArray();
+            }
             return (new Translation($file))->asArray();
         } else {
             return [];

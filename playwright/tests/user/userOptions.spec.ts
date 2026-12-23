@@ -1,7 +1,7 @@
 import { runSharedOptionsTests } from '../common/sharedOptionTests.ts'
 import { Page, test, expect } from '../../fixtures.ts';
 import { 
-        loadGVExport, 
+        loadGVExport, clickMenuOption, 
         clearSavedSettingsList, 
         getIndividualTile, 
         getTileByXref, 
@@ -140,7 +140,7 @@ test.describe('user-only tests for indi tile context menu', ()=>{
         await page.locator('#click_action_indi').selectOption('50');
         const tile = await getIndividualTile(page, 'Olivia BLOGGS');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Add to clippings cart' }).click()
+        await clickMenuOption(page, 'Add to clippings cart')
         await expect(page.locator('.toast-message').filter({ hasText: 'Added to clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
         await page.locator('.menu-clippings').getByRole('button', { name: 'Clippings cart' }).click();
@@ -155,7 +155,7 @@ test.describe('user-only tests for indi tile context menu', ()=>{
         await page.locator('#click_action_indi').selectOption('50');
         let tile = await getIndividualTile(page, 'Olivia BLOGGS');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Add to clippings cart' }).click()
+        await clickMenuOption(page, 'Add to clippings cart')
         await expect(page.locator('.toast-message').filter({ hasText: 'Added to clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
         await page.locator('.menu-clippings').getByRole('button', { name: 'Clippings cart' }).click();
@@ -167,7 +167,7 @@ test.describe('user-only tests for indi tile context menu', ()=>{
         await page.goto('/module/_GVExport_/Chart/gvetest?xref=X1');
         tile = await getIndividualTile(page, 'Olivia BLOGGS');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Remove from clippings cart' }).click();
+        await clickMenuOption(page, 'Remove from clippings cart');
         await expect(page.locator('.toast-message').filter({ hasText: 'Removed from clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
         await page.locator('.menu-clippings').getByRole('button', { name: 'Clippings cart' }).click();
@@ -204,7 +204,7 @@ test.describe('user-only tests for family tile context menu', () => {
         await page.goto('/module/_GVExport_/Chart/gvetest?xref=X1');
         const tile = await getTileByXref(page, 'X41');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Remove from clippings cart' }).click();
+        await clickMenuOption(page, 'Remove from clippings cart');
         await expect(page.locator('.toast-message').filter({ hasText: 'Removed from clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
         await page.locator('.menu-clippings').getByRole('button', { name: 'Clippings cart' }).click();
@@ -219,7 +219,7 @@ test('option: Add arrow label when pedigree type is not "birth"', async ({ page 
     await page.locator('#show_pedigree_type').check();
     await expect(page.locator('#rendering svg')).toBeVisible();
     const svgHtml = await page.locator('#rendering svg').innerHTML();
-    await expect(svgHtml).toContain('Radāʿ');
+    await expect(svgHtml).toMatch(/Rad(āʿ|a)/); // Spelling depends on the version of webtrees
     await expect(svgHtml).toContain('Sealing');
     await expect(svgHtml).toContain('Foster');
     await expect(svgHtml).toContain('Adopted by both parents');
@@ -353,7 +353,7 @@ test.describe('Test use and ignore clippings cart settings', () => {
         await page.locator('#click_action_indi').selectOption('50');
         const tile = await getIndividualTile(page, 'Olivia BLOGGS');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Add to clippings cart' }).click()
+        await clickMenuOption(page, 'Add to clippings cart')
         await expect(page.locator('.toast-message').filter({ hasText: 'Added to clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
 
@@ -378,7 +378,7 @@ test.describe('Test use and ignore clippings cart settings', () => {
         await page.locator('#click_action_indi').selectOption('50');
         const tile = await getIndividualTile(page, 'Olivia BLOGGS');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Add to clippings cart' }).click()
+        await clickMenuOption(page, 'Add to clippings cart')
         await expect(page.locator('.toast-message').filter({ hasText: 'Added to clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
 
@@ -400,7 +400,7 @@ test.describe('Test use and ignore clippings cart settings', () => {
         await page.locator('#click_action_indi').selectOption('50');
         const tile = await getIndividualTile(page, 'Olivia BLOGGS');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Add to clippings cart' }).click()
+        await clickMenuOption(page, 'Add to clippings cart')
         await expect(page.locator('.toast-message').filter({ hasText: 'Added to clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
 
@@ -415,7 +415,7 @@ test.describe('Test use and ignore clippings cart settings', () => {
         await page.locator('#click_action_indi').selectOption('50');
         let tile = await getTileByXref(page, 'X1');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Add to clippings cart' }).click()
+        await clickMenuOption(page, 'Add to clippings cart')
         await expect(page.locator('.toast-message').filter({ hasText: 'Added to clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
 
@@ -423,7 +423,7 @@ test.describe('Test use and ignore clippings cart settings', () => {
         await page.goto('/module/_GVExport_/Chart/gvetest?xref=X1');
         tile = await getTileByXref(page, 'X1');
         await tile.click();
-        await page.locator('.settings_ellipsis_menu_item', { hasText: 'Remove from clippings cart' }).click();
+        await clickMenuOption(page, 'Remove from clippings cart');
         await expect(page.locator('.toast-message').filter({ hasText: 'Removed from clippings cart' })).toBeVisible();
         await expect(page.locator('#rendering svg')).toBeVisible();
         

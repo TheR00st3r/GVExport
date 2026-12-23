@@ -26,6 +26,9 @@ $settings = (new Settings())->getDefaultSettings();
                 $bg_col = $element['bg_col'];
 
                 $note_object = Registry::noteFactory()->make($xref, $tree);
+                if ($note_object === null) {
+                    continue;
+                }
                 $note = $note_object->getNote();
                 $name = $note_object->firstLineOfTextFromHtml($note);
                 ?>
@@ -33,7 +36,7 @@ $settings = (new Settings())->getDefaultSettings();
                     <div class="sharednote-heading"><?= $name; ?></div>
                     <span class="sharednote-delete" onclick="return this.parentNode.remove();">&times;</span>
                     <div class="sharednote-item-group">
-                        <label for="sharednote_col<?= $index; ?>" class="sharednote-label"><?= I18N::translate('Shared note colour') ?></label><input type="color" class="picker" id="sharednote_col<?= $index; ?>" value="<?= $bg_col; ?>" />
+                        <label for="sharednote_col<?= $index; ?>" class="sharednote-label"><?= I18N::translate('Shared note colour') ?></label><input type="color" class="picker" id="sharednote_col<?= $index; ?>" value="<?= e($bg_col); ?>" />
                     </div>
                 </li>
                 <?php

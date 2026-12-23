@@ -1,0 +1,19 @@
+<?php
+
+use Fisharebest\Webtrees\I18N;
+
+/**
+ * Information shown on top of the diagram, see Interactive.js
+ */
+
+?>
+<div id="gve_focus_bar" role="status" hidden>
+    <span id="gve_focus_text"></span>
+    <button type="button" id="gve_focus_close" aria-label="<?= I18N::translate('close') ?>">×</button>
+</div>
+<canvas id="gve_minimap" hidden></canvas>
+<div id="gve_band_labels"></div>
+<div id="gve_timeline" class="d-print-none">
+    <input type="range" id="gve_year" aria-label="<?= I18N::translate('Year') ?>">
+    <output id="gve_year_text" for="gve_year"></output>
+</div>

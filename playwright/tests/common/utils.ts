@@ -13,9 +13,7 @@ export async function loadGVExport(page: Page, expandOptions: boolean = false) {
     const languageToggle = page.locator('li.menu-language > a.dropdown-toggle');
 
     if ((await languageToggle.innerText()).trim() !== 'Language') {
-        await languageToggle.click();
-        await page.getByRole('menuitem', { name: 'British English' }).click();
-        await expect(page.locator('#rendering svg')).toBeVisible();
+        await switchLanguage(page, 'en-GB');
     }
 
     // If there are items in the cart from a previous run, we need to clean up
@@ -26,16 +24,32 @@ export async function loadGVExport(page: Page, expandOptions: boolean = false) {
         if (await clear.count() > 0) {
             await clear.click();
             await page.waitForURL('/module/clippings/Show/gvetest');
-            await loadGVExport(page, true);
+            await loadGVExport(page, expandOptions);
             return;
         }
     }
     
+    // This section is closed by default
+    await page.locator('#section_general').evaluate((section: HTMLDetailsElement) => section.open = true);
+
     if (expandOptions) {
         await toggleAdvancedPanels(page);
         await toggleSettingsSubgroups(page);
     }
 };
+
+/**
+ * Changes the language and waits until the page is loaded in this language
+ *
+ * @param page
+ * @param tag Used instead of the name, as some versions of webtrees show the names without special characters
+ */
+export async function switchLanguage(page: Page, tag: string) {
+    await page.locator('li.menu-language > a.dropdown-toggle').click();
+    await page.locator(`.menu-language-${tag}`).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', tag);
+    await expect(page.locator('#rendering svg')).toBeVisible();
+}
 
 export async function toggleAdvancedPanels(page: Page) {
     await page.locator('#people-advanced-button').click();
@@ -117,12 +131,24 @@ export async function getTileByXref(page: Page, xref: string) {
 
 };
 
+/**
+ * Clicks an option in the menu of a tile, less common options have to be expanded first
+ */
+export async function clickMenuOption(page: Page, text: string) {
+    const option = page.locator('#context_list .settings_ellipsis_menu_item', { hasText: text });
+    await expect(option).toBeAttached();
+    if (!await option.isVisible()) {
+        await page.locator('#context_list .gve-more').click();
+    }
+    await option.click();
+}
+
 export async function addFamilyToClippingsCartViaMenu(page: Page) {
     await loadGVExport(page, true);
     await page.locator('#click_action_fam').selectOption('30');
     const tile = await getTileByXref(page, 'X41');
     await tile.click();
-    await page.locator('.settings_ellipsis_menu_item', { hasText: 'Add to clippings cart' }).click();
+    await clickMenuOption(page, 'Add to clippings cart');
     await expect(page.locator('.toast-message').filter({ hasText: 'Added to clippings cart' })).toBeVisible();
     await expect(page.locator('#rendering svg')).toBeVisible();
     await page.locator('.menu-clippings').getByRole('button', { name: 'Clippings cart' }).click();

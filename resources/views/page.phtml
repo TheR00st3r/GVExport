@@ -52,7 +52,25 @@ $usegraphviz = $vars['graphviz_bin'] != "";
 </div>
 
 <div id="render-container">
+    <div id="render_button_container">
+        <div>
+            <a title=<?= json_encode(I18N::translate('Fullscreen')) ?> onclick="UI.toggleFullscreen('render-container')" class="fullscreen pointer" id="fullscreenButton">⛶</a>
+            <a title=<?= json_encode(I18N::translate('Exit fullscreen')) ?> onclick="UI.toggleFullscreen()" class="close-fullscreen pointer" id="fullscreenClose" style="display: none;"><i class="fa-solid fa-xmark"></i></a>
+        </div>
+        <div>
+            <a title=<?= json_encode(I18N::translate('Search diagram')) ?> onclick="" class="search_icon pointer" id="searchButton"><?= view('icons/search'); ?></a>
+            <div id="diagram_search_box_container" style="display: none"><?= view('components/select-individual', ['name' => 'diagram_search_box', 'id' => 'diagram_search_box', 'tree' => $tree, 'individual' => "", 'required' => false]); ?></div>
+        </div>
+        <div>
+            <a title=<?= json_encode(I18N::translate('Show menu')) ?> onclick="UI.mainOptions.showOptionsFullscreen()" class="menu-fullscreen pointer" id="fullscreenShowMenu" style="display: none;"><i class="fa-solid fa-wrench"></i></a>
+        </div>
+        <div>
+            <a title=<?= json_encode(I18N::translate('Show help')) ?> onclick="UI.helpPanel.showHelpFullscreen()" class="menu-fullscreen pointer" id="fullscreenShowHelp" style="display: none;"><i class="fa-solid fa-info-circle"></i></a>
+        </div>
+    </div>
+    <?= view($module->name() . '::MainPage/DiagramToolbar', []); ?>
     <div id="rendering" class="border-default" hidden style="background-color: <?= $vars["background_col"] ?>;"></div>
+    <div id="gve_previous" aria-hidden="true"></div>
     <div id="render_menu_container">
         <?php
         // Include the options sidebar menu
@@ -74,22 +92,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
     <div id="render_help_container">
         <?= view($module->name() . '::MainPage/Help', []); ?>
     </div>
-    <div id="render_button_container">
-        <div>
-            <a title="<?= I18N::translate('Fullscreen') ?>" onclick="UI.toggleFullscreen('render-container')" class="fullscreen pointer" id="fullscreenButton">⛶</a>
-            <a title="<?= I18N::translate('Exit fullscreen') ?>" onclick="UI.toggleFullscreen()" class="close-fullscreen pointer" id="fullscreenClose" style="display: none;"><i class="fa-solid fa-xmark"></i></a>
-        </div>
-        <div>
-            <a title="<?= I18N::translate('Search diagram') ?>" onclick="" class="search_icon pointer" id="searchButton"><?= view('icons/search'); ?></a>
-            <div id="diagram_search_box_container" style="display: none"><?= view('components/select-individual', ['name' => 'diagram_search_box', 'id' => 'diagram_search_box', 'tree' => $tree, 'individual' => "", 'required' => false]); ?></div>
-        </div>
-        <div>
-            <a title="<?= I18N::translate('Show menu') ?>" onclick="UI.mainOptions.showOptionsFullscreen()" class="menu-fullscreen pointer" id="fullscreenShowMenu" style="display: none;"><i class="fa-solid fa-wrench"></i></a>
-        </div>
-        <div>
-            <a title="<?= I18N::translate('Show help') ?>" onclick="UI.helpPanel.showHelpFullscreen()" class="menu-fullscreen pointer" id="fullscreenShowHelp" style="display: none;"><i class="fa-solid fa-info-circle"></i></a>
-        </div>
-    </div>
+    <?= view($module->name() . '::MainPage/DiagramOverlays', []); ?>
     <div id="toast-container"></div>
     <div id="status-bar"></div>
     <div id="context_menu" style="display: none">
@@ -106,10 +109,14 @@ $usegraphviz = $vars['graphviz_bin'] != "";
 <script src="<?= $module->assetUrl('javascript/MainPage/Form.js'); ?>"></script>
 <script src="<?= $module->assetUrl('javascript/MainPage/Data.js'); ?>"></script>
 <script src="<?= $module->assetUrl('javascript/MainPage/Diagram.js'); ?>"></script>
+<script src="<?= $module->assetUrl('javascript/MainPage/Interactive.js'); ?>"></script>
+<script src="<?= $module->assetUrl('javascript/MainPage/UndoHistory.js'); ?>"></script>
 <script src="<?= $module->assetUrl('javascript/jspdf.umd.min.js') ?>"></script>
 <script type="text/javascript">
     let graphvizAvailable = <?= $usegraphviz ? "true" : "false" ?>;
     let panzoomInst = null;
+    let latestRender = 0;
+    let previousPosition = null;
     const form = document.getElementById('gvexport');
     const rendering = document.getElementById('rendering');
 
@@ -120,7 +127,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             refreshIndisFromXREFS(false);
             removeError("indi-error");
         } else {
-            addError("indi-error", "<?= I18N::translate('Individual required') ?>");
+            addError("indi-error", <?= json_encode(I18N::translate('Individual required')) ?>);
         }
         e.preventDefault();
     });
@@ -131,7 +138,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
         if (Form.isIndiBlank() === false) {
             removeError("indi-error");
         } else {
-            addError("indi-error", "<?= I18N::translate('Individual required') ?>");
+            addError("indi-error", <?= json_encode(I18N::translate('Individual required')) ?>);
             e.preventDefault();
         }
 
@@ -156,6 +163,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             }
             if (output !== "dot") {
                 e.preventDefault();
+                return; // The server doesn't know about this download, so it has no record count for it
             }
         }
         let timeToken = crypto?.randomUUID?.() || (Date.now()).toString(16);
@@ -207,12 +215,16 @@ $usegraphviz = $vars['graphviz_bin'] != "";
 
         function retry(myToken, callCount) {
             setTimeout(() => {
-                getResourceCountWithMyToken(myToken, callCount);
+                getResourceCountWithMyToken(myToken, callCount + 1);
             }, RETRY_DELAY);
         }
     }
 
     function updateRender(scrollX = null, scrollY = null, zoom = null, xref = null, xrefType = 'indi') {
+        const thisRender = ++latestRender;
+        UndoHistory.record();
+        // The last individual on the starting individuals list
+        const mainXref = document.getElementById('xref_list').value.split(',').map((item) => item.trim()).filter((item) => item !== '').pop();
         // Don't overwrite browser settings with default settings
         if (!firstRender) {
             // Update settings in browser storage if logged out
@@ -243,28 +255,20 @@ $usegraphviz = $vars['graphviz_bin'] != "";
         }
         Form.showHideMatchCheckbox('mark_not_related', 'mark_related_subgroup');
         document.getElementById("browser").value = "false";
-        let lastDotStr, messages;
+        let lastDotStr, messages, structure;
 
+        UI.layout();
         // Show loading message unless we are doing some nice dynamic tree growing stuff
         if (!scrollX || !scrollY) {
-            rendering.innerHTML = '<div class="d-flex justify-content-center h-100"><div class="spinner-border align-self-center" role="status"><span class="sr-only">Loading...</span></div></div>';
+            if (rendering.querySelector('svg')) {
+                // Where the diagram is now, so the new one can take its place without jumping
+                previousPosition = Form.getTilePosition(mainXref);
+                // The old diagram stays visible until the new one is ready
+                document.getElementById('gve_previous').replaceChildren(...rendering.childNodes);
+            }
+            rendering.innerHTML = '<div class="d-flex justify-content-center h-100"><div class="spinner-border align-self-center" role="status"><span class="visually-hidden">Loading...</span></div></div>';
         }
         rendering.hidden = false;
-
-        const MARGIN = 50;
-        let footerEl = document.querySelector('.wt-footers');
-        let footerHeight = footerEl ? footerEl.getBoundingClientRect().height : 50;
-        const h = window.innerHeight - document.querySelector('.wt-header-wrapper').getBoundingClientRect().height - footerHeight;
-        const w = window.innerWidth - MARGIN * 2;
-        const wtMainContainer = document.getElementsByClassName('wt-main-container').item(0);
-        const wtTitle = document.getElementsByClassName("wt-page-title").item(0);
-        // Set size of render element to fit browser
-        document.getElementById('render-container').style.height = h + "px";
-        document.getElementById('render-container').style.width = w + "px";
-        document.getElementById('render-container').style.left = MARGIN + "px";
-        // Set size of container element so webtrees footer is in the right place
-        const totalHeight = MARGIN + wtTitle.getBoundingClientRect().height + getComputedProperty(wtTitle, 'margin-bottom') + h + getComputedProperty(wtMainContainer, 'padding-top');
-        wtMainContainer.style.height = totalHeight + "px";
 
         window.fetch(form.getAttribute('action'), {
             method: form.getAttribute('method'),
@@ -292,12 +296,20 @@ $usegraphviz = $vars['graphviz_bin'] != "";
                     setTimeout(function() {
                         location.reload();
                     }, 3000);
-                    UI.showToast(ERROR_CHAR + "<?= I18N::translate('Login expired. Reloading page...'); ?>");
+                    UI.showToast(ERROR_CHAR + <?= json_encode(I18N::translate('Login expired. Reloading page...')) ?>);
                 } else {
                     UI.showToast(ERROR_CHAR + e);
                     UI.showToast(ERROR_CHAR + response.substring(0, Math.min(1000, errorpos)));
                 }
                 return false;
+            }
+            // A newer request was made in the meantime, for example when clicking "more generations" quickly
+            if (thisRender !== latestRender) return Promise.reject(null);
+            structure = jsonResponse.structure;
+            // Other people may be included now, so folded branches can contain more or fewer people
+            if (Interactive.updateFolded(structure)) {
+                updateRender(scrollX, scrollY, zoom, xref, xrefType);
+                return Promise.reject(null);
             }
             lastDotStr = jsonResponse.dot;
             if (lastDotStr.indexOf("digraph WT_Graph {") !== -1) {
@@ -318,23 +330,29 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             });
 
         }).then(function(element) {
+            if (thisRender !== latestRender) return Promise.reject(null);
             // Now we have to clean up the generated SVG.
             Diagram.svg.clean(element);
 
             // Clear current rendering then append new element to the page
             rendering.innerHTML = "";
             rendering.appendChild(element);
+            document.getElementById('gve_previous').replaceChildren();
 
             // Add SVG change observer in case of zooming
             let svg = rendering.querySelector('svg');
             const observer = new MutationObserver(() => {
                 UI.contextMenu.clearContextMenu();
             });
-            observer.observe(svg, {
+            // Not before the diagram is put in place, as this would close a menu opened in the meantime
+            requestAnimationFrame(() => requestAnimationFrame(() => observer.observe(svg, {
                 attributes: true
-            });
+            })));
 
-            const fullZoom = Math.min(4, rendering.getBoundingClientRect().width / element.getBBox().width);
+            const box = element.getBBox();
+            const fullZoom = Math.min(4, rendering.offsetWidth / box.width, rendering.offsetHeight / box.height);
+            // Otherwise the old instance keeps listening to mouse and keyboard
+            panzoomInst?.dispose();
             panzoomInst = panzoom(element, {
                 maxZoom: 4,
                 minZoom: fullZoom / 10,
@@ -353,27 +371,24 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             if (xref) {
                 UI.scrollToRecord(xref, xrefType, scrollX, scrollY, zoom);
             } else {
-                // Otherwise scroll to last individual on starting individuals list
-                let indiList = document.getElementById('xref_list').value.split(",");
-                for (let i = indiList.length - 1; i >= 0; i--) {
-                    if (indiList[i].trim() !== "") {
-                        UI.scrollToRecord(indiList[i].trim(), 'indi');
-                        break;
-                    }
-                }
+                UI.scrollToRecord(mainXref, 'indi', previousPosition?.x, previousPosition?.y, previousPosition?.zoom, 0, false);
             }
 
             UI.calculateDiagramSize.updateDiagramSize();
             UI.tile.handleTileEvents();
             Diagram.search.createXrefListFromSvg();
+            Interactive.attach(structure);
             return element;
         }).catch(function(error) {
+            // Not an error, this diagram was replaced by a newer one
+            if (error === null) return;
             console.log(error);
+            document.getElementById('gve_previous').replaceChildren();
             if (error.message && error.message.includes("TOTAL_MEMORY")) {
                 if (graphvizAvailable) {
-                    UI.showToast(ERROR_CHAR + "<?= I18N::translate('Memory limit reached. Please reduce number of records or use download option.'); ?>");
+                    UI.showToast(ERROR_CHAR + <?= json_encode(I18N::translate('Memory limit reached. Please reduce number of records or use download option.')) ?>);
                 } else {
-                    UI.showToast(ERROR_CHAR + "<?= I18N::translate('Memory limit reached. Please reduce number of records or install Graphviz on server and use download option.'); ?>");
+                    UI.showToast(ERROR_CHAR + <?= json_encode(I18N::translate('Memory limit reached. Please reduce number of records or install Graphviz on server and use download option.')) ?>);
                 }
                 rendering.innerHTML = "";
             } else {

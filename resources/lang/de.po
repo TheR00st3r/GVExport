@@ -2597,3 +2597,162 @@ msgstr "Sammelbehälter wird angezeigt"
 msgid "In clippings cart"
 msgstr "liegt im Sammelbehälter"
 
+#: 
+msgid "Grandparents"
+msgstr "Großeltern"
+
+#: 
+msgid "Great-grandparents"
+msgstr "Urgroßeltern"
+
+#: 
+msgid "Grandchildren"
+msgstr "Enkel"
+
+#: 
+msgid "Great-grandchildren"
+msgstr "Urenkel"
+
+#: 
+msgid "Starting generation"
+msgstr "Ausgangsgeneration"
+
+#: 
+msgid "Ancestors, generation %s"
+msgstr "Vorfahren, %s. Generation"
+
+#: 
+msgid "Descendants, generation %s"
+msgstr "Nachkommen, %s. Generation"
+
+#: 
+msgid "Fewer generations of ancestors"
+msgstr "Eine Vorfahrengeneration weniger"
+
+#: 
+msgid "More generations of ancestors"
+msgstr "Eine Vorfahrengeneration mehr"
+
+#: 
+msgid "Fewer generations of descendants"
+msgstr "Eine Nachkommengeneration weniger"
+
+#: 
+msgid "More generations of descendants"
+msgstr "Eine Nachkommengeneration mehr"
+
+#: 
+msgid "Show the name of each generation"
+msgstr "Generationen im Diagramm beschriften"
+
+#: 
+msgid "Lines"
+msgstr "Linien"
+
+#: 
+msgid "Highlight ancestors and descendants of the person under the mouse"
+msgstr "Vorfahren und Nachkommen der Person unter der Maus hervorheben"
+
+#: 
+msgid "Show who was alive in a chosen year"
+msgstr "Zeigen, wer in einem gewählten Jahr gelebt hat"
+
+#: 
+msgid "Overview"
+msgstr "Übersicht"
+
+#: 
+msgid "Show an overview map of large diagrams"
+msgstr "Übersichtskarte für große Diagramme anzeigen"
+
+#: 
+msgid "Show more ancestors"
+msgstr "Weitere Vorfahren anzeigen"
+
+#: 
+msgid "Show more descendants"
+msgstr "Weitere Nachkommen anzeigen"
+
+#: 
+msgid "Fold branch"
+msgstr "Ast zuklappen"
+
+#: 
+msgid "Unfold branch"
+msgstr "Ast aufklappen"
+
+#: 
+msgid "This branch is also connected in another way and cannot be folded"
+msgstr "Dieser Ast ist auch auf einem anderen Weg verbunden und kann nicht zugeklappt werden"
+
+#: 
+msgid "No connection between these people in this diagram"
+msgstr "In diesem Diagramm gibt es keine Verbindung zwischen diesen Personen"
+
+#: 
+msgid "Show relationship to another person"
+msgstr "Verbindung zu einer anderen Person zeigen"
+
+#: 
+msgid "Click a second person to show how they are connected to %s"
+msgstr "Zweite Person anklicken, um die Verbindung zu %s zu zeigen"
+
+#: 
+msgid "%s: %s people alive"
+msgstr "%s: %s lebende Personen"
+
+#: 
+msgid "View options"
+msgstr "Ansicht"
+
+#: 
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+#: 
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+#: 
+msgid "Show whole diagram"
+msgstr "Ganzes Diagramm zeigen"
+
+#: 
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: 
+msgid "Redo"
+msgstr "Wiederholen"
+
+#: 
+msgid "Templates"
+msgstr "Vorlagen"
+
+#: 
+msgid "Whole family"
+msgstr "Ganze Familie"
+
+#: 
+msgid "Only ancestors"
+msgstr "Nur Vorfahren"
+
+#: 
+msgid "Only descendants"
+msgstr "Nur Nachkommen"
+
+#: 
+msgid "Compact"
+msgstr "Kompakt"
+
+#: 
+msgid "Detailed"
+msgstr "Ausführlich"
+
+#: 
+msgid "More options"
+msgstr "Mehr"
+
+#: 
+msgid "Reset all settings to their default values?"
+msgstr "Alle Einstellungen auf die Standardwerte zurücksetzen?"

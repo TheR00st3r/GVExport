@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures.ts';
-import { loadGVExport } from './utils.ts';
+import { loadGVExport, switchLanguage } from './utils.ts';
 import { ENGLISH_TERMS } from '../resources/englishTerms';
 
 
@@ -14,9 +14,7 @@ export function runSharedTranslationTests(role: 'guest' | 'user') {
         test('all English form labels found', async ({ page }) => {
         await loadGVExport(page);
 
-        await page.locator('li.menu-language > a.dropdown-toggle').click();
-        await page.getByRole('menuitem', { name: 'British English' }).click();
-        await expect(page.locator('#rendering svg')).toBeVisible();
+        await switchLanguage(page, 'en-GB');
 
         const locator = page.locator('#gvexport');
         for (const term of ENGLISH_TERMS) {
@@ -24,6 +22,19 @@ export function runSharedTranslationTests(role: 'guest' | 'user') {
         }
     });
 
+
+        const LANGUAGE_TAGS: Record<string, string> = {
+            'Deutsch': 'de',
+            'català': 'ca',
+            'Nederlands': 'nl',
+            'norsk bokmål': 'nb',
+            'русский': 'ru',
+            'polski': 'pl',
+            'čeština': 'cs',
+            'français': 'fr',
+            'español': 'es',
+            '简体中文': 'zh-Hans',
+        };
 
         const NON_ENGLISH_LANGUAGES = [
         'Deutsch',
@@ -63,9 +74,7 @@ export function runSharedTranslationTests(role: 'guest' | 'user') {
 
                 await loadGVExport(page);
 
-                await page.locator('li.menu-language > a.dropdown-toggle').click();
-                await page.getByRole('menuitem', { name: language }).click();
-                await expect(page.locator('#rendering svg')).toBeVisible();
+                await switchLanguage(page, LANGUAGE_TAGS[language]);
 
                 const text = await page.locator('#gvexport').textContent();
                 for (const term of terms) {
@@ -84,9 +93,7 @@ export function runSharedTranslationTests(role: 'guest' | 'user') {
 
                 await loadGVExport(page);
 
-                await page.locator('li.menu-language > a.dropdown-toggle').click();
-                await page.getByRole('menuitem', { name: language }).click();
-                await expect(page.locator('#rendering svg')).toBeVisible();
+                await switchLanguage(page, LANGUAGE_TAGS[language]);
 
                 const text = await page.locator('#gvexport').textContent();
                 for (const term of terms) {

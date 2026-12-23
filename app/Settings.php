@@ -406,6 +406,7 @@ class Settings
             case 'arrow_colour_type_options':
             case 'limit_levels':
             case 'time_token':
+            case 'folded_xrefs':
                 return false;
             case 'show_debug_panel':
             case 'filename':

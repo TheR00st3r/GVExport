@@ -39,6 +39,12 @@ class FormSubmission
         } else {
             $settings['xref_list'] = "";
         }
+        // Branches folded away in the browser view
+        if (!empty($vars["folded_xrefs"]) && $this->isXrefListValid($vars["folded_xrefs"])) {
+            $settings['folded_xrefs'] = $vars["folded_xrefs"];
+        } else {
+            $settings['folded_xrefs'] = "";
+        }
         // Stop PIDs
         if (!empty($vars["stop_xref_list"]) && $this->isXrefListValid($vars["stop_xref_list"])) {
             $settings['stop_xref_list'] = $vars["stop_xref_list"];

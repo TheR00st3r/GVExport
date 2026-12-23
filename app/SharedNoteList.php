@@ -37,14 +37,12 @@ class SharedNoteList
                 $linkedrecordservice = new LinkedRecordService();
 
                 $note = Registry::noteFactory()->make($note_xref, $tree);
-                $indis =  $linkedrecordservice->linkedIndividuals($note)->toArray();
-                foreach ($indis as $full_xref) {
-                    $xref = $full_xref;
-                    $pos = strpos($full_xref, '@');
-                    if ($pos !== false) {
-                        $xref = substr($xref, 0, $pos);
-                    }
-                    $this->indi_style[$xref] = $bg_col;
+                // The note may have been deleted since the settings were saved
+                if ($note === null) {
+                    continue;
+                }
+                foreach ($linkedrecordservice->linkedIndividuals($note) as $indi) {
+                    $this->indi_style[$indi->xref()] = $bg_col;
                 }
             }
         }

@@ -11,6 +11,7 @@ const UI = {
     hideSidebar: function() {
         document.querySelector(".sidebar").hidden = true;
         document.querySelector(".sidebar_toggle").hidden = false;
+        UI.layout();
     },
 
     /**
@@ -19,6 +20,117 @@ const UI = {
     showSidebar: function() {
         document.querySelector(".sidebar_toggle").hidden = true;
         document.querySelector(".sidebar").hidden = false;
+        UI.layout();
+    },
+
+    /** Window width from which the settings panel fits next to the diagram, instead of covering it */
+    SIDE_BY_SIDE_WIDTH: 1000,
+    /** Size of the diagram area the last time it was arranged */
+    viewSize: null,
+    /** Width up to which things are arranged for phones, the same number is used in gvexport.css */
+    PHONE_WIDTH: 600,
+
+    /**
+     * Fit the diagram into the space that is available
+     */
+    layout() {
+        const container = document.getElementById('render-container');
+        const sidebar = document.querySelector('.sidebar');
+        const margin = window.innerWidth <= UI.PHONE_WIDTH ? 10 : 50;
+        const left = !sidebar.hidden && window.innerWidth >= UI.SIDE_BY_SIDE_WIDTH ? sidebar.offsetWidth + 10 : margin;
+        const footerEl = document.querySelector('.wt-footers');
+        const footerHeight = footerEl ? footerEl.getBoundingClientRect().height : 50;
+        const height = window.innerHeight - document.querySelector('.wt-header-wrapper').getBoundingClientRect().height - footerHeight;
+
+        container.style.height = height + 'px';
+        container.style.width = (window.innerWidth - left - margin) + 'px';
+        container.style.left = left + 'px';
+        document.getElementById('toast-container').style.left = (left + container.offsetWidth / 2) + 'px';
+        container.classList.toggle('gve-small', container.offsetWidth <= UI.PHONE_WIDTH);
+
+        // Set size of container element so webtrees footer is in the right place
+        const wtMainContainer = document.querySelector('.wt-main-container');
+        const top = container.getBoundingClientRect().top - wtMainContainer.getBoundingClientRect().top;
+        if (!document.fullscreenElement) wtMainContainer.style.height = (top + container.offsetHeight) + 'px';
+
+        // What was in the middle of the view stays there
+        if (document.querySelector('#rendering svg')) {
+            panzoomInst?.moveBy((container.offsetWidth - UI.viewSize.width) / 2, (container.offsetHeight - UI.viewSize.height) / 2);
+        }
+        UI.viewSize = {width: container.offsetWidth, height: container.offsetHeight};
+    },
+
+    /**
+     * Close whatever was opened last on top of the diagram
+     */
+    closeTopmost(target) {
+        const isVisible = (selector) => document.querySelector(selector)?.getClientRects().length > 0;
+        if (isVisible('#modal')) {
+            document.getElementById('modal').remove();
+        } else if (isVisible('#context_menu')) {
+            UI.contextMenu.clearContextMenu();
+            UI.contextMenu.opener?.focus();
+        } else if (isVisible('.settings_ellipsis_menu')) {
+            removeSettingsEllipsisMenu(null);
+        } else if (isVisible('#diagram_search_box_container')) {
+            Form.showHideSearchBox(null, false);
+            document.getElementById('searchButton').focus();
+        } else if (target.closest('.ts-wrapper')) {
+            // Only meant for the open list of people
+        } else if (isVisible('#gve_focus_bar')) {
+            Interactive.clearPath();
+        } else if (isVisible('.help-sidebar')) {
+            UI.helpPanel.hideHelpSidebar();
+        } else if (isVisible('.sidebar')) {
+            UI.hideSidebar();
+        }
+    },
+
+    /**
+     * Many things that can be clicked are links without a target or simple elements.
+     * Make them work with the keyboard and tell screen readers what they are.
+     */
+    keyboardAccess: {
+        SELECTOR: 'a.pointer:not([href]), a[onclick]:not([href]), a.settings_ellipsis_menu_item, div.pointer[onclick], .info-icon, .close, .sharednote-delete',
+
+        init() {
+            const container = document.getElementById('render-container');
+            const addTo = (element) => {
+                if (element.nodeType !== Node.ELEMENT_NODE || element.id === 'rendering' || element.tagName === 'svg') return;
+                [element, ...element.querySelectorAll(this.SELECTOR)].forEach((item) => {
+                    if (!item.matches(this.SELECTOR)) return;
+                    item.setAttribute('role', 'button');
+                    item.tabIndex = 0;
+                });
+            };
+            document.querySelectorAll('.sidebar_toggle, .help-toggle').forEach(addTo);
+            addTo(container);
+            new MutationObserver((changes) => {
+                changes.forEach((change) => {
+                    if (!change.target.closest('#rendering, #gve_previous')) change.addedNodes.forEach(addTo);
+                });
+            }).observe(container, {childList: true, subtree: true});
+
+            document.addEventListener('keydown', (e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role="button"]') && e.target.matches(this.SELECTOR)) {
+                    e.preventDefault();
+                    e.target.click();
+                }
+            });
+        }
+    },
+
+    /**
+     * Resetting reloads the page, so this can't be undone
+     */
+    confirmReset(event) {
+        event.preventDefault();
+        const url = event.currentTarget.href;
+        const buttons = '<div class="modal-button-container"><button id="modal-cancel" class="btn btn-secondary modal-button">' + TRANSLATE['Cancel'] + '</button><button id="modal-yes" class="btn btn-primary modal-button">' + TRANSLATE['Yes'] + '</button></div>';
+        UI.showModal('<div class="modal-container">' + TRANSLATE['Reset all settings to their default values?'] + '<br>' + buttons + '</div>');
+        document.getElementById('modal-cancel').onclick = () => document.getElementById('modal').remove();
+        document.getElementById('modal-yes').onclick = () => location.href = url;
+        document.getElementById('modal-cancel').focus();
     },
 
 
@@ -63,9 +175,11 @@ const UI = {
      * @param scrollX Position middle of tile this far from left edge of view
      * @param scrollY Position middle of tile this far from top of view
      * @param zoom Set zoom level to this number
+     * @param nth Which one to use, if the individual is in the diagram more than once
+     * @param smooth Whether to show the movement to the middle of the screen
      * @returns {boolean}
      */
-    scrollToRecord(xref, type = 'indi', scrollX = null, scrollY = null, zoom = null, nth = 0) {
+    scrollToRecord(xref, type = 'indi', scrollX = null, scrollY = null, zoom = null, nth = 0, smooth = true) {
         if (!panzoomInst) {
             // Diagram hasn't finished rendering yet
             return false;
@@ -88,7 +202,7 @@ const UI = {
                 panzoomInst.moveTo(scrollX - x * zoom_value, scrollY - parseFloat(svg.getAttribute('height')) * zoomBase - y * zoom_value);
             } else {
                 // Put in middle of screen if no position specified
-                panzoomInst.smoothMoveTo((rendering.offsetWidth / 2) - x * zoom_value, (rendering.offsetHeight / 2) - parseFloat(svg.getAttribute('height')) * zoomBase - y * zoom_value);
+                panzoomInst[smooth ? 'smoothMoveTo' : 'moveTo']((rendering.offsetWidth / 2) - x * zoom_value, (rendering.offsetHeight / 2) - parseFloat(svg.getAttribute('height')) * zoomBase - y * zoom_value);
             }
             return true;
         }
@@ -214,8 +328,8 @@ const UI = {
                     let clickActionEl = isIndividual ? document.getElementById('click_action_indi') : document.getElementById('click_action_fam');
                     let clickAction = clickActionEl ? clickActionEl.value : DEFAULT_ACTION;
 
-                    // Do nothing if user is dragging
-                    if (Data.getDistance(startx, starty, e.clientX, e.clientY) >= MIN_DRAG) {
+                    // Do nothing if user is dragging (there is no mouse position when using the keyboard)
+                    if (e.detail !== 0 && Data.getDistance(startx, starty, e.clientX, e.clientY) >= MIN_DRAG) {
                         return;
                     }
 
@@ -310,13 +424,20 @@ const UI = {
          */
         async showIndiContextMenu(e, url, xref) {
             UI.contextMenu.clearContextMenu();
-            const xrefInCart = await Data.api.isXrefInClippingsCart(xref);
+            const [xrefInCart, card] = await Promise.all([Data.api.isXrefInClippingsCart(xref), Data.getIndividualCard(xref)]);
             const div = document.getElementById('context_list');
             div.setAttribute("data-xref",  xref);
             div.setAttribute("data-url",  url);
+            div.innerHTML = card || '';
+            const generation = Interactive.graph.generation.get(xref);
+            if (card && generation !== undefined) {
+                div.querySelector('.gve-card-generation').textContent = Interactive.generationName(generation);
+            }
             UI.contextMenu.addContextMenuOption('👤', 'Open individual\'s page', UI.tile.openContextMenuUrl);
+            UI.contextMenu.addContextMenuOption('🔗', 'Show relationship to another person', UI.tile.showRelationshipContextMenu);
             UI.contextMenu.addContextMenuOption('➕', 'Add individual to list of starting individuals', UI.tile.addIndividualToStartingIndividualsContextMenu);
             UI.contextMenu.addContextMenuOption('🔄', 'Replace starting individuals with this individual', UI.tile.replaceStartingIndividualsContextMenu);
+            UI.contextMenu.addMoreOption();
             UI.contextMenu.addContextMenuOption('🛑', 'Add this individual to the list of stopping individuals', UI.tile.addIndividualToStoppingIndividualsContextMenu);
             UI.contextMenu.addContextMenuOption('🚫', 'Replace stopping individuals with this individual', UI.tile.replaceStoppingIndividualsContextMenu);
             UI.contextMenu.addContextMenuOption('🖍️', 'Add to list of individuals to highlight', UI.tile.highlightIndividualContextMenu);
@@ -327,7 +448,17 @@ const UI = {
             } else {
                 UI.contextMenu.addContextMenuOption('🛒', 'Add to clippings cart', UI.tile.addIndividualToCartContextMenu);
             }
-            UI.contextMenu.enableContextMenu(window.innerWidth - e.clientX, e.clientY);
+            UI.contextMenu.open(e);
+        },
+
+        /**
+         * Function for context menu item
+         *
+         * @param e Click event
+         */
+        showRelationshipContextMenu(e) {
+            Interactive.startPath(e.currentTarget.parentElement.getAttribute('data-xref'));
+            UI.contextMenu.clearContextMenu();
         },
 
         /**
@@ -352,7 +483,7 @@ const UI = {
             } else {
                 UI.contextMenu.addContextMenuOption('🛒', 'Add to clippings cart', UI.tile.addFamilyToCartContextMenu);
             }
-            UI.contextMenu.enableContextMenu(window.innerWidth - e.clientX, e.clientY);
+            UI.contextMenu.open(e);
         },
 
         /**
@@ -1098,6 +1229,48 @@ const UI = {
             div.style.display = 'block';
             div.style.paddingRight = '20px';
             document.getElementById('context_menu').appendChild(div);
+            div.addEventListener('keydown', (e) => {
+                const step = {ArrowDown: 1, ArrowUp: -1}[e.key];
+                if (!step) return;
+                e.preventDefault();
+                const items = [...div.querySelectorAll('button')].filter((item) => item.offsetHeight > 0);
+                items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+            });
+        },
+
+        /** Element that had the focus before the menu was opened */
+        opener: null,
+
+        /**
+         * Show the menu for the tile that was clicked
+         *
+         * @param e The click event
+         */
+        open(e) {
+            const tile = e.target.closest('a');
+            let [x, y] = [e.clientX, e.clientY];
+            if (e.detail === 0) {
+                // Opened with the keyboard
+                const rect = tile.getBoundingClientRect();
+                [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+            }
+            this.opener = tile;
+            this.position = [window.innerWidth - x, y];
+            this.enableContextMenu(...this.position);
+            document.querySelector('#context_list button').focus({preventScroll: true});
+        },
+
+        /**
+         * Adds an entry that shows the options added after it
+         */
+        addMoreOption() {
+            this.addContextMenuOption('⋯', 'More options', (e) => {
+                const button = e.currentTarget;
+                document.getElementById('context_list').classList.add('gve-show-all');
+                this.enableContextMenu(...this.position);
+                button.nextElementSibling.focus({preventScroll: true});
+            });
+            document.getElementById('context_list').lastElementChild.classList.add('gve-more');
         },
 
         /**
@@ -1138,6 +1311,9 @@ const UI = {
                 contextMenu.style.setProperty('--gve-context-down', 'transparent');
             }
 
+            // Never let the start of the menu go off the page
+            y = Math.max(y, 5);
+
             // Set position
             contextMenu.style.position = 'fixed';
             contextMenu.style.right = x + 'px';
@@ -1152,6 +1328,7 @@ const UI = {
             const menu = document.getElementById('context_menu');
             if (menu.style.display !== 'none') {
                 list.innerHTML = '';
+                list.classList.remove('gve-show-all');
                 menu.style.display = 'none';
             }
         },
@@ -1165,9 +1342,10 @@ const UI = {
          */
         addContextMenuOption(emoji, text, callback) {
             const div = document.getElementById('context_list');
-            let el = document.createElement('a');
+            let el = document.createElement('button');
+            el.type = 'button';
             el.setAttribute('class', 'settings_ellipsis_menu_item');
-            el.innerHTML = '<span class="settings_ellipsis_menu_icon">' + emoji + '</span><span>' + TRANSLATE[text] + '</span>';
+            el.innerHTML = '<span class="settings_ellipsis_menu_icon" aria-hidden="true">' + emoji + '</span><span>' + TRANSLATE[text] + '</span>';
             div.appendChild(el);
             el.addEventListener("click", (e) => {
                 callback(e);
@@ -1551,6 +1729,8 @@ const UI = {
         }
     },
 
+    sidebarBeforeFullscreen: null,
+
     // This function is run when the fullscreen state is changed
     handleFullscreenExit() {
         if (!document.webkitIsFullScreen && !document.mozFullScreen && !document.msFullscreenElement)
@@ -1559,12 +1739,16 @@ const UI = {
             Form.showHide(document.getElementById("fullscreenClose"), false);
             Form.showHide(document.getElementById("fullscreenShowMenu"), false);
             Form.showHide(document.getElementById("fullscreenShowHelp"), false);
-            UI.showSidebar();
+            if (UI.sidebarBeforeFullscreen) UI.showSidebar();
+            UI.sidebarBeforeFullscreen = null;
+            UI.layout();
         } else {
             Form.showHide(document.getElementById("fullscreenButton"), false);
             Form.showHide(document.getElementById("fullscreenClose"), true);
             Form.showHide(document.getElementById("fullscreenShowMenu"), true);
             Form.showHide(document.getElementById("fullscreenShowHelp"), true);
+            // Browsers can send this event more than once
+            UI.sidebarBeforeFullscreen ??= !document.querySelector('.sidebar').hidden;
             UI.hideSidebar();
             UI.helpPanel.hideHelpSidebar();
         }

@@ -14,7 +14,7 @@ test('option: Add arrow label when pedigree type is not "birth"', async ({ page 
         const svgHtml = await page.locator('#rendering svg').innerHTML();
 
         // Values not expected as private when logged out
-        await expect(svgHtml).not.toContain('Radāʿ');
+        await expect(svgHtml).not.toMatch(/Rad(āʿ|a)/);
         await expect(svgHtml).not.toContain('Sealing');
         await expect(svgHtml).not.toContain('Foster');
         await expect(svgHtml).not.toContain('Adopted by both parents');
