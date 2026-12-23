@@ -4,14 +4,36 @@ on:
   push:
     branches: [main]
     paths: [app/**, resources/**, module.php, config.php, docker/**, .github/workflows/docker.yml]
-  workflow_dispatch: # after changes in the webtrees fork, or to update PHP
+  # Picks up changes in the webtrees fork, before the server updates itself at 4:00 in Germany
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch: # to update PHP
 
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      found: ${{ steps.check.outputs.found }}
+    steps:
+      - name: Look for changes in the webtrees fork since the last build
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pushed=$(gh api "repos/$GITHUB_REPOSITORY_OWNER/webtrees" --jq .pushed_at)
+          built=$(gh run list -R "$GITHUB_REPOSITORY" -w docker.yml -s success -L 1 --json createdAt --jq '.[].createdAt')
+          echo "Pushed: $pushed, built: $built"
+          if [[ "$GITHUB_EVENT_NAME" != schedule || "$pushed" > "$built" ]]; then echo found=true >> "$GITHUB_OUTPUT"; fi
+
   image:
+    needs: changes
+    if: needs.changes.outputs.found == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
