@@ -33,7 +33,12 @@ jobs:
 
       - name: Check that webtrees and the module work
         run: |
-          docker run -d --name test -p 8080:80 webtrees:test
+          # The theme that is used on the server. The same two changes for webtrees 2.3 are made there
+          git clone -q https://github.com/ekdahl/webtrees-primer-theme primer
+          git -C primer checkout -q 17b748d
+          sed -i "s/route('module'/route(\\\\Fisharebest\\\\Webtrees\\\\Http\\\\RequestHandlers\\\\ModuleAction::class/" primer/PrimerTheme.php
+          sed -i 's/RequestHandlers.ControlPanel/Controllers\\ControlPanel/' primer/resources/views/settings.phtml
+          docker run -d --name test -p 8080:80 -v "$PWD/primer:/var/www/html/modules_v4/webtrees-primer-theme:ro" webtrees:test
           sleep 5
           curl -fsS -o /dev/null http://localhost:8080/ -d step=6 -d lang=de -d dbtype=sqlite -d dbname=webtrees -d tblpfx=wt_ \
             -d baseurl=http://localhost:8080 -d wtname=Test -d wtuser=test -d wtpass=test-password -d wtemail=test@example.com
@@ -42,9 +47,11 @@ jobs:
           docker exec -u www-data test php index.php tree-setting test HIDE_LIVE_PEOPLE 0
           docker cp playwright/gvetest.ged test:/tmp/test.ged
           docker exec -u www-data test php index.php tree-import test /tmp/test.ged
+          docker exec -u www-data test php index.php site-setting THEME_DIR _webtrees-primer-theme_
           # Draws a diagram, because webtrees main often removes functions that the module uses
           google-chrome --headless --window-size=1280,900 --virtual-time-budget=20000 --dump-dom \
             "http://localhost:8080/module/_GVExport_/Chart/test?xref=X1" > page.html
+          grep -q 'wt-theme-_webtrees-primer-theme_' page.html
           grep -q 'class="node"' page.html
 
       - uses: docker/login-action@v3
