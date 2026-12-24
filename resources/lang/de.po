@@ -2756,3 +2756,9 @@ msgstr "Mehr"
 #: 
 msgid "Reset all settings to their default values?"
 msgstr "Alle Einstellungen auf die Standardwerte zurücksetzen?"
+
+msgid "The diagram could not be created. The website logs contain the details."
+msgstr "Das Diagramm konnte nicht erstellt werden. Einzelheiten stehen in den Protokollen der Website."
+
+msgid "The connection to the server was lost. Please try again."
+msgstr "Die Verbindung zum Server wurde unterbrochen. Bitte versuchen Sie es noch einmal."

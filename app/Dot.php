@@ -32,6 +32,7 @@
 namespace vendor\WebtreesModules\gvexport;
 
 use Fisharebest\Webtrees\Date;
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\I18N;
@@ -319,11 +320,38 @@ class Dot
 		}
 	}
 
+	/**
+	 * Loads all people, families and media objects of the tree with one query each. To find out who is related, all
+	 * relatives of the starting individuals are needed, which would otherwise take several queries for each family.
+	 */
+	private function preloadRecords(): void
+	{
+		$tables = [
+			'individuals' => ['i_file', Registry::individualFactory()->mapper($this->tree)],
+			'families'    => ['f_file', Registry::familyFactory()->mapper($this->tree)],
+		];
+		if ($this->isPhotoRequired()) {
+			$tables['media'] = ['m_file', Registry::mediaFactory()->mapper($this->tree)];
+		}
+		foreach ($tables as $table => [$column, $mapper]) {
+			// webtrees 2.3 replaced the database library used by earlier versions with its own
+			$rows = method_exists(DB::class, 'query')
+				? DB::query($table)->select('*')->whereEqual($column, $this->tree->id())->get()
+				: DB::table($table)->where($column, '=', $this->tree->id())->get();
+			foreach ($rows as $row) {
+				$mapper($row);
+			}
+		}
+	}
+
 	function createDOTDump(): string
 	{
 		// If no individuals in the clippings cart (or option chosen to override), use standard method
 		if (!ClippingsCart::hasIndividualsOrFamilies($this->tree) || !$this->settings["use_cart"]) {
 			// Create our tree
+			if ($this->settings["mark_not_related"] && !$this->settings["faster_relation_check"]) {
+				$this->preloadRecords();
+			}
 			$this->createIndiList($this->individuals, $this->families, false);
 			if ($this->settings["diagram_type"] !== "combined") {
 				// Remove families with only one link
@@ -1084,8 +1112,8 @@ class Dot
 			$this->printDebug("($pid) - ANCE: $ance, DESC: $desc, SPOU: $spou, SIBL: $sibl, REL: $rel, IND: $ind, LEV: $level\n", $ind);
 		}
 		// -------------
-		// Add photo
-		if ($this->isPhotoRequired()) {
+		// Add photo. The full list only tells who is related, and covers the whole tree.
+		if (!$full && $this->isPhotoRequired()) {
 			[$individuals[$pid]["pic"], $individuals[$pid]["pic" . "_title"], $individuals[$pid]["pic" . "_link"]] = $this->addPhotoToIndi($pid);
 
 			if ($this->settings["show_birth_first_image"]) {

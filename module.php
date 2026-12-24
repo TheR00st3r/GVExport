@@ -266,10 +266,7 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
                 $temp_dir = $this->saveDOTFile($tree, $vars_data);
             } catch (Exception $e) {
                 \Fisharebest\Webtrees\Log::addErrorLog('GVExport: failed to generate file: ' . $e);
-                // TEMPORARY: also return the real message to the browser to aid debugging
-                // an in-progress webtrees compatibility issue. Revert to a generic message
-                // once resolved, to avoid leaking server details to end users.
-                return Registry::responseFactory()->response('Failed to generate file: ' . $e->getMessage(), self::httpStatusCode(406));
+                return Registry::responseFactory()->response(I18N::translate('The diagram could not be created. The website logs contain the details.'), self::httpStatusCode(406));
             }
 
             $outputFile = new OutputFile($temp_dir, $vars_data["output_type"], $this);
@@ -371,6 +368,8 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
 
         // Get out DOT file
         $out .= $dot->createDOTDump();
+        // Not earlier, as the saved row stays locked until the end of the request, and other requests wait for it
+        $settings->saveUserSettings($this, $tree, $dot->settings);
         if (isset($_POST["browser"]) && $_POST["browser"] == "true") {
             $dot->messages[] = I18N::translate('Generated diagram with %s individuals, %s family records, and %s images', (string) sizeof($dot->individuals), (string) sizeof($dot->families), (string) substr_count($out, '<IMG'));
             $response['messages'] = $dot->messages;
@@ -403,6 +402,7 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
     {
         $dot = $this->createDot($tree, $vars_data, $settings);
         $dot->createDOTDump();
+        $settings->saveUserSettings($this, $tree, $dot->settings);
         return [$dot->individuals, $dot->families];
     }
 
@@ -422,7 +422,6 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
         $dot->setSettings($vars);
         $dot->settings['ancestor_levels'] = min($vars['ancestor_levels'], $dot->settings['limit_levels']);
         $dot->settings['descendant_levels'] = min($vars['descendant_levels'], $dot->settings['limit_levels']);
-        $settings->saveUserSettings($this, $tree, $dot->settings);
         return $dot;
     }
 

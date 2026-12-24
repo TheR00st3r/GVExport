@@ -116,6 +116,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
     let graphvizAvailable = <?= $usegraphviz ? "true" : "false" ?>;
     let panzoomInst = null;
     let latestRender = 0;
+    let renderQueue = Promise.resolve();
     let previousPosition = null;
     const form = document.getElementById('gvexport');
     const rendering = document.getElementById('rendering');
@@ -220,6 +221,20 @@ $usegraphviz = $vars['graphviz_bin'] != "";
         }
     }
 
+    // Resolves a second after the page is visible, so that a phone is connected again
+    function whenPageVisible() {
+        return new Promise((resolve) => {
+            const check = () => {
+                if (document.hidden) {
+                    document.addEventListener('visibilitychange', check, {once: true});
+                } else {
+                    setTimeout(resolve, 1000);
+                }
+            };
+            check();
+        });
+    }
+
     function updateRender(scrollX = null, scrollY = null, zoom = null, xref = null, xrefType = 'indi') {
         const thisRender = ++latestRender;
         UndoHistory.record();
@@ -270,14 +285,23 @@ $usegraphviz = $vars['graphviz_bin'] != "";
         }
         rendering.hidden = false;
 
-        window.fetch(form.getAttribute('action'), {
+        const requestDiagram = () => window.fetch(form.getAttribute('action'), {
             method: form.getAttribute('method'),
             credentials: 'same-origin', // include, *same-origin, omit
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
             },
             body: data
-        }).then(function(response) {
+        });
+        // One request at a time. Requests that were replaced by a newer one while waiting are not sent.
+        renderQueue = renderQueue.catch(() => {}).then(() => {
+            if (thisRender !== latestRender) return Promise.reject(null);
+            // Phones close the connection when the screen is locked or the network changes, so try again
+            return requestDiagram().catch(() => whenPageVisible().then(requestDiagram).catch(() => {
+                throw <?= json_encode(I18N::translate('The connection to the server was lost. Please try again.')) ?>;
+            }));
+        });
+        renderQueue.then(function(response) {
             if (!response.ok) {
                 return response.text().then(function(errorText) {
                     return Promise.reject(errorText)
@@ -380,8 +404,8 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             Interactive.attach(structure);
             return element;
         }).catch(function(error) {
-            // Not an error, this diagram was replaced by a newer one
-            if (error === null) return;
+            // Not an error, or not any more, as this diagram was replaced by a newer one
+            if (error === null || thisRender !== latestRender) return;
             console.log(error);
             document.getElementById('gve_previous').replaceChildren();
             if (error.message && error.message.includes("TOTAL_MEMORY")) {
