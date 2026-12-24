@@ -32,6 +32,11 @@ RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --pref
 FROM webtrees
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && printf 'upload_max_filesize=64M\npost_max_size=64M\n' > /usr/local/etc/php/conf.d/upload.ini
+# The URLs contain the time of the last change, so browsers do not have to ask again
+RUN a2enmod -q headers \
+ && printf '<Directory /var/www/html/public>\n  Header set Cache-Control "public, max-age=31536000, immutable" "expr=%%{QUERY_STRING} =~ /^v=/"\n</Directory>\n' > /etc/apache2/conf-enabled/cache.conf
+# Another module that needs changes for webtrees 2.3
+ADD https://github.com/TheR00st3r/webtrees-fancy-research-links.git#main /var/www/html/modules_v4/webtrees-fancy-research-links
 COPY module.php config.php latest-version.txt GPL-LICENSE.txt /var/www/html/modules_v4/GVExport/
 COPY app /var/www/html/modules_v4/GVExport/app
 COPY resources /var/www/html/modules_v4/GVExport/resources

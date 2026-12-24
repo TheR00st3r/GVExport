@@ -79,6 +79,11 @@ jobs:
           done
           grep -q 'wt-theme-_webtrees-primer-theme_' page.html
           grep -q 'class="node"' page.html
+          # The server runs this every day
+          docker exec -u www-data test php index.php anniversary-emails
+          google-chrome --headless --user-data-dir="$RUNNER_TEMP/chrome" --virtual-time-budget=20000 --dump-dom "http://localhost:8080/tree/test/individual/X1" > person.html
+          grep -q 'id="fancy-research-links"' person.html
+          curl -fsSI 'http://localhost:8080/public/css/vendor.min.css?v=1' | grep -i 'cache-control: public'
 
       - uses: docker/login-action@v3
         with:
