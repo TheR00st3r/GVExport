@@ -71,8 +71,12 @@ jobs:
           docker exec -u www-data test php index.php tree-import test /tmp/test.ged
           docker exec -u www-data test php index.php site-setting THEME_DIR _webtrees-primer-theme_
           # Draws a diagram, because webtrees main often removes functions that the module uses
-          google-chrome --headless --window-size=1280,900 --virtual-time-budget=20000 --dump-dom \
-            "http://localhost:8080/module/_GVExport_/Chart/test?xref=X1" > page.html
+          # The first page is a check for robots that reloads itself. Chrome sometimes saves that one, so try again with its cookie
+          for try in 1 2 3; do
+            google-chrome --headless --user-data-dir="$RUNNER_TEMP/chrome" --window-size=1280,900 --virtual-time-budget=20000 --dump-dom \
+              "http://localhost:8080/module/_GVExport_/Chart/test?xref=X1" > page.html
+            if grep -q 'class="node"' page.html; then break; fi
+          done
           grep -q 'wt-theme-_webtrees-primer-theme_' page.html
           grep -q 'class="node"' page.html
 
