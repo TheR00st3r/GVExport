@@ -35,8 +35,10 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 # The URLs contain the time of the last change, so browsers do not have to ask again
 RUN a2enmod -q headers \
  && printf '<Directory /var/www/html/public>\n  Header set Cache-Control "public, max-age=31536000, immutable" "expr=%%{QUERY_STRING} =~ /^v=/"\n</Directory>\n' > /etc/apache2/conf-enabled/cache.conf
-# Another module that needs changes for webtrees 2.3
+# Other modules that need changes for webtrees 2.3
 ADD https://github.com/TheR00st3r/webtrees-fancy-research-links.git#main /var/www/html/modules_v4/webtrees-fancy-research-links
+ADD https://github.com/TheR00st3r/hh_extended_family.git#main /var/www/html/modules_v4/hh_extended_family
+ADD https://github.com/TheR00st3r/webtrees-otp-login.git#main /var/www/html/modules_v4/webtrees-otp-login
 COPY module.php config.php latest-version.txt GPL-LICENSE.txt /var/www/html/modules_v4/GVExport/
 COPY app /var/www/html/modules_v4/GVExport/app
 COPY resources /var/www/html/modules_v4/GVExport/resources

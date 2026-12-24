@@ -83,6 +83,10 @@ jobs:
           docker exec -u www-data test php index.php anniversary-emails
           google-chrome --headless --user-data-dir="$RUNNER_TEMP/chrome" --virtual-time-budget=20000 --dump-dom "http://localhost:8080/tree/test/individual/X1" > person.html
           grep -q 'id="fancy-research-links"' person.html
+          grep -q '_hh_extended_family_-tab' person.html
+          curl -fsS 'http://localhost:8080/module/_hh_extended_family_/Css' | grep -q hh_extended_family
+          # Guests cannot set up a second factor. Without the module, this is 404.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/module/_webtrees-otp-login_/Setup)" = 403
           curl -fsSI 'http://localhost:8080/public/css/vendor.min.css?v=1' | grep -i 'cache-control: public'
 
       - uses: docker/login-action@v3
