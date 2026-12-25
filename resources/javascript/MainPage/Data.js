@@ -82,6 +82,11 @@ const Data = {
                     },
                     body: data
                 }).then(function (response) {
+                    // webtrees redirects if the session has ended
+                    if (response.redirected) {
+                        setTimeout(function(){location.reload();}, 3000);
+                        return reject(ERROR_CHAR + TRANSLATE['Login expired. Reloading page...']);
+                    }
                     if (!response.ok) {
                         return response.text().then(function (errorText) {
                             return reject(errorText)

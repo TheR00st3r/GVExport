@@ -174,10 +174,9 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
      */
     public function getChartAction(ServerRequestInterface $request): ResponseInterface
     {
-        $tree = $request->getAttribute('tree');
+        $tree = Validator::attributes($request)->tree();
         Auth::checkComponentAccess($this, ModuleChartInterface::class, $tree, Auth::user());
 
-        assert($tree instanceof Tree);
         if (isset($request->getQueryParams()['xref'])) {
             $xref = $request->getQueryParams()['xref'];
         } else {
@@ -245,7 +244,7 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
 
     public function postChartAction(ServerRequestInterface $request): ResponseInterface
     {
-        $tree = $request->getAttribute('tree');
+        $tree = Validator::attributes($request)->tree();
         if (isset($_POST['json_data'])) {
             $individual = $this->getIndividual($tree, $tree->significantIndividual(Auth::user(), '')->xref());
             $this->base_url = $this->strip_param_from_url($this->chartUrl($individual), 'xref');

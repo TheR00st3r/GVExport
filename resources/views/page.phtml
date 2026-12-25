@@ -302,7 +302,8 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             }));
         });
         renderQueue.then(function(response) {
-            if (!response.ok) {
+            // webtrees redirects if the session has ended, which is handled below
+            if (!response.ok && !response.redirected) {
                 return response.text().then(function(errorText) {
                     return Promise.reject(errorText)
                 });
