@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Http\Controllers\ControlPanel;
+use Fisharebest\Webtrees\Http\Controllers\ModulesAll;
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Registry;
+
+/**
+ * @var string                   $connect_url
+ * @var string                   $redirect_url
+ * @var string                   $remove_url
+ * @var array<string,int|string> $settings
+ * @var array<string,int|string> $status
+ * @var string                   $title
+ * @var string                   $upload_url
+ */
+
+$connected = $settings['refresh_token'] !== '';
+$time      = static fn (int $timestamp): string => view('components/datetime', ['timestamp' => Registry::timestampFactory()->fromEpoch($timestamp)]);
+$running   = $connected && $status['attempt'] > time() - 7200 && $status['attempt'] >= $settings['requested'] && $status['success'] < $status['attempt'] && $status['error'] === '';
+
+?>
+
+<?= view('components/breadcrumbs', ['links' => [route(ControlPanel::class) => I18N::translate('Control panel'), route(ModulesAll::class) => I18N::translate('Modules'), $title]]) ?>
+
+<h1><?= $title ?></h1>
+
+<p>
+    <?= I18N::translate('The backups are copied every night and kept for 30 days. They are encrypted before the upload, so Google can read neither the contents nor the names of the files.') ?>
+</p>
+
+<?php if ($status['alive'] < time() - 300 && !$running) : ?>
+    <div class="alert alert-warning"><?= I18N::translate('The backup service is not running, so nothing is uploaded. Start its container.') ?></div>
+<?php endif ?>
+
+<?php if ($connected) : ?>
+    <div class="alert <?= $status['error'] !== '' ? 'alert-danger' : ($status['success'] < time() - 2 * 86400 && !$running && $status['success'] > 0 ? 'alert-warning' : 'alert-success') ?>">
+        <p>
+            <strong><?= I18N::translate('Google Drive is connected.') ?></strong>
+            <?php if ($status['success'] > 0) : ?>
+                <?= I18N::translate('Last upload: %s', $time($status['success'])) ?>
+                (<?= I18N::plural('%s file', '%s files', $status['files'], I18N::number($status['files'])) ?>, <?= I18N::number($status['bytes'] / 1048576) ?> MB)
+            <?php else : ?>
+                <?= I18N::translate('Nothing was uploaded yet.') ?>
+            <?php endif ?>
+        </p>
+        <?php if ($running) : ?>
+            <p><?= I18N::translate('An upload is running.') ?></p>
+        <?php endif ?>
+        <?php if ($status['error'] !== '') : ?>
+            <p><?= I18N::translate('The last upload failed. It is tried again every hour. If the access has expired, sign in with Google again.') ?></p>
+            <pre class="text-wrap"><?= e((string) $status['error']) ?></pre>
+        <?php endif ?>
+        <form method="post" action="<?= e($upload_url) ?>" class="d-inline">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-primary"><?= I18N::translate('Upload now') ?></button>
+        </form>
+        <form method="post" action="<?= e($remove_url) ?>" class="d-inline">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-secondary"><?= I18N::translate('Disconnect') ?></button>
+        </form>
+    </div>
+<?php endif ?>
+
+<h2><?= I18N::translate('Key') ?></h2>
+<p>
+    <?= I18N::translate('Save this key in your password manager. Without it, nobody can read the backups on Google Drive, for example after the server broke.') ?>
+</p>
+<div class="col-md-8 mb-4">
+    <label class="form-label" for="key"><?= I18N::translate('Key') ?></label>
+    <?= view('edit/password', ['id' => 'key', 'value' => $settings['key'], 'required' => false, 'autocomplete' => 'off']) ?>
+</div>
+
+<h2><?= I18N::translate('Sign in with Google') ?></h2>
+<details class="mb-3" <?= $connected ? '' : 'open' ?>>
+    <summary><?= I18N::translate('Create the access at Google, once and for free') ?></summary>
+    <ol class="mt-2">
+        <li><?= I18N::translate('Create a project in the %s.', '<a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud Console</a>') ?></li>
+        <li><?= I18N::translate('Enable the %s.', '<a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a>') ?></li>
+        <li><?= I18N::translate('Set up the %s with a name, your email address and the audience “External”.', '<a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">' . I18N::translate('consent screen') . '</a>') ?></li>
+        <li><?= I18N::translate('Select “Publish app” under %s. Otherwise the access ends after 7 days.', '<a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">' . I18N::translate('audience') . '</a>') ?></li>
+        <li>
+            <?= I18N::translate('Create a %s of the type “Web application” with this authorized redirect URI:', '<a href="https://console.cloud.google.com/auth/clients/create" target="_blank" rel="noopener">' . I18N::translate('client') . '</a>') ?>
+            <br><code class="user-select-all"><?= e($redirect_url) ?></code>
+        </li>
+        <li><?= I18N::translate('Copy the client ID and the client secret into the fields below.') ?></li>
+    </ol>
+</details>
+
+<form method="post" action="<?= e($connect_url) ?>" class="col-md-8" autocomplete="off">
+    <?= csrf_field() ?>
+    <div class="mb-3">
+        <label class="form-label" for="client_id"><?= I18N::translate('Client ID') ?></label>
+        <input class="form-control" type="text" id="client_id" name="client_id" value="<?= e((string) $settings['client_id']) ?>" required placeholder="….apps.googleusercontent.com" spellcheck="false">
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="client_secret"><?= I18N::translate('Client secret') ?></label>
+        <input class="form-control" type="password" id="client_secret" name="client_secret" <?= $settings['client_secret'] === '' ? 'required' : '' ?> autocomplete="off"
+            placeholder="<?= $settings['client_secret'] === '' ? '' : I18N::translate('Saved. Only enter it to change it.') ?>">
+    </div>
+    <button type="submit" class="btn <?= $connected ? 'btn-secondary' : 'btn-primary' ?>"><?= $connected ? I18N::translate('Sign in with Google again') : I18N::translate('Sign in with Google') ?></button>
+</form>
