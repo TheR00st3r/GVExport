@@ -39,6 +39,8 @@ RUN a2enmod -q headers \
 ADD https://github.com/TheR00st3r/webtrees-fancy-research-links.git#main /var/www/html/modules_v4/webtrees-fancy-research-links
 ADD https://github.com/TheR00st3r/hh_extended_family.git#main /var/www/html/modules_v4/hh_extended_family
 ADD https://github.com/TheR00st3r/webtrees-otp-login.git#main /var/www/html/modules_v4/webtrees-otp-login
+ADD https://github.com/TheR00st3r/webtrees-descendants-chart.git#main /var/www/html/modules_v4/webtrees-descendants-chart
+ADD https://github.com/TheR00st3r/webtrees-statistics.git#main /var/www/html/modules_v4/webtrees-statistics
 COPY module.php config.php latest-version.txt GPL-LICENSE.txt /var/www/html/modules_v4/GVExport/
 COPY app /var/www/html/modules_v4/GVExport/app
 COPY resources /var/www/html/modules_v4/GVExport/resources

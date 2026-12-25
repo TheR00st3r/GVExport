@@ -87,6 +87,13 @@ jobs:
           curl -fsS 'http://localhost:8080/module/_hh_extended_family_/Css' | grep -q hh_extended_family
           # Guests cannot set up a second factor. Without the module, this is 404.
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/module/_webtrees-otp-login_/Setup)" = 403
+          google-chrome --headless --user-data-dir="$RUNNER_TEMP/chrome" --virtual-time-budget=20000 --dump-dom "http://localhost:8080/tree/test/webtrees-descendants-chart/X1" > descendants.html
+          grep -q 'class="person' descendants.html
+          google-chrome --headless --user-data-dir="$RUNNER_TEMP/chrome" --virtual-time-budget=20000 --dump-dom "http://localhost:8080/module/_webtrees-statistics_/Chart/test" > statistics.html
+          grep -q 'class="msc-' statistics.html
+          for tab in Names LifeSpan Family Places TreeHealth; do
+            curl -fsS -b wt=1 -A 'Mozilla/5.0 Chrome/130' "http://localhost:8080/module/_webtrees-statistics_/$tab/test" | grep -q wt-stat-card
+          done
           curl -fsSI 'http://localhost:8080/public/css/vendor.min.css?v=1' | grep -i 'cache-control: public'
 
       - uses: docker/login-action@v3
