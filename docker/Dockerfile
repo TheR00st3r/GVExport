@@ -25,7 +25,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 # The development branch, because that is what this fork has to be compatible with
 ADD https://github.com/TheR00st3r/webtrees.git#main /var/www/html
 COPY --from=assets /src/public /var/www/html/public
-RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist \
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
  && php index.php build:compile-po-files \
  && chown -R www-data:www-data data resources/lang # compiled translations are written on first use
 
