@@ -134,6 +134,10 @@ class Dot
 	 */
 	private function getRelationshipType(object $i, object $f, int $ind = 0): string
 	{
+		// Most people have no such record, and reading their facts is slow
+		if (stripos($i->gedcom(), 'ADOP') === false && stripos($i->gedcom(), 'PEDI') === false) {
+			return "";
+		}
 		$fid = $f->xref();
 		$facts = $i->facts();
 		$famFound = FALSE;
