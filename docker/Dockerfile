@@ -41,7 +41,7 @@ ADD https://github.com/TheR00st3r/hh_extended_family.git#main /var/www/html/modu
 ADD https://github.com/TheR00st3r/webtrees-otp-login.git#main /var/www/html/modules_v4/webtrees-otp-login
 ADD https://github.com/TheR00st3r/webtrees-descendants-chart.git#main /var/www/html/modules_v4/webtrees-descendants-chart
 ADD https://github.com/TheR00st3r/webtrees-statistics.git#main /var/www/html/modules_v4/webtrees-statistics
-# Copies the backups to Google Drive. Needs a second container that runs worker.php
+# Copies the backups to Google Drive. Needs a second container that runs worker.php. check.php sends an email if a backup is missing
 COPY --from=rclone/rclone:1 /usr/local/bin/rclone /usr/local/bin/rclone
 COPY docker/google-drive-backup /var/www/html/modules_v4/google-drive-backup
 COPY module.php config.php latest-version.txt GPL-LICENSE.txt /var/www/html/modules_v4/GVExport/

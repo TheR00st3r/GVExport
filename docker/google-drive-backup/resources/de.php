@@ -38,4 +38,8 @@ return [
     'Client ID' => 'Client-ID',
     'Client secret' => 'Clientschlüssel',
     'Saved. Only enter it to change it.' => 'Gespeichert. Nur zum Ändern neu eingeben.',
+    'There is no backup of the last 26 hours.' => 'Es gibt keine Sicherung aus den letzten 26 Stunden.',
+    'The last upload to Google Drive failed.' => 'Der letzte Upload zu Google Drive ist fehlgeschlagen.',
+    'You find the details in the log of the containers and in the control panel, under modules.' => 'Einzelheiten stehen im Protokoll der Container und in der Verwaltung unter Module.',
+    'Problem with the backup of webtrees' => 'Problem mit der Sicherung von webtrees',
 ];
