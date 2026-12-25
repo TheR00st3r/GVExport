@@ -118,6 +118,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
     let latestRender = 0;
     let renderQueue = Promise.resolve();
     let previousPosition = null;
+    let lastAnswer = null; // The last diagram without folded branches, so folding does not need the server
     const form = document.getElementById('gvexport');
     const rendering = document.getElementById('rendering');
 
@@ -262,8 +263,12 @@ $usegraphviz = $vars['graphviz_bin'] != "";
         for (let i = 0; i < el.length; i++) {
             el.item(i).disabled = false;
         }
-        // Get the form data
-        const data = new URLSearchParams(new FormData(form)).toString();
+        // Get the form data. Branches are folded here, so the server doesn't have to know about them.
+        const fields = new FormData(form);
+        fields.delete('vars[folded_xrefs]');
+        const data = new URLSearchParams(fields).toString();
+        const folds = [...Interactive.folds].sort().join();
+        const knownAnswer = lastAnswer?.data === data && lastAnswer.folds !== folds ? lastAnswer.json : null;
         // Disable our fields again by indicating cart is enabled (only if items in cart)
         if (!cartempty && document.getElementById("usecart_yes").checked) {
             Form.toggleCart(true);
@@ -296,12 +301,14 @@ $usegraphviz = $vars['graphviz_bin'] != "";
         // One request at a time. Requests that were replaced by a newer one while waiting are not sent.
         renderQueue = renderQueue.catch(() => {}).then(() => {
             if (thisRender !== latestRender) return Promise.reject(null);
+            if (knownAnswer) return null;
             // Phones close the connection when the screen is locked or the network changes, so try again
             return requestDiagram().catch(() => whenPageVisible().then(requestDiagram).catch(() => {
                 throw <?= json_encode(I18N::translate('The connection to the server was lost. Please try again.')) ?>;
             }));
         });
         renderQueue.then(function(response) {
+            if (knownAnswer) return null;
             // webtrees redirects if the session has ended, which is handled below
             if (!response.ok && !response.redirected) {
                 return response.text().then(function(errorText) {
@@ -314,7 +321,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             // If login expires, we will get error page instead of JSON.
             // Reload if loading JSON fails
             try {
-                jsonResponse = JSON.parse(response);
+                jsonResponse = knownAnswer ?? JSON.parse(response);
             } catch (e) {
                 let errorpos = response.substring(0, 1000).indexOf('Fatal error');
                 if (errorpos === -1) {
@@ -331,14 +338,12 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             // A newer request was made in the meantime, for example when clicking "more generations" quickly
             if (thisRender !== latestRender) return Promise.reject(null);
             structure = jsonResponse.structure;
+            lastAnswer = {data: data, folds: folds, json: jsonResponse};
             // Other people may be included now, so folded branches can contain more or fewer people
-            if (Interactive.updateFolded(structure)) {
-                updateRender(scrollX, scrollY, zoom, xref, xrefType);
-                return Promise.reject(null);
-            }
-            lastDotStr = jsonResponse.dot;
+            Interactive.updateFolded(structure);
+            lastDotStr = Interactive.removeFolded(jsonResponse.dot, structure);
             if (lastDotStr.indexOf("digraph WT_Graph {") !== -1) {
-                messages = jsonResponse.messages;
+                messages = knownAnswer ? '' : jsonResponse.messages;
                 debug_string = jsonResponse.enable_debug_mode;
             }
             const images = [...lastDotStr.matchAll(/<IMG[^>]+SRC="([^"]*)/gmi)].map(function(matches) {
@@ -348,11 +353,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
                     height: '150px'
                 };
             });
-            return Viz.instance().then(function(viz) {
-                return viz.renderSVGElement(lastDotStr, {
-                    images: images
-                });
-            });
+            return Diagram.svg.draw(lastDotStr, images);
 
         }).then(function(element) {
             if (thisRender !== latestRender) return Promise.reject(null);

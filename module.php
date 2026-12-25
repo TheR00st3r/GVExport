@@ -42,6 +42,7 @@ spl_autoload_register(function ($class) {
 use Exception;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Contracts\UserInterface;
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Localization\Translation;
@@ -366,7 +367,11 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
 
 
         // Get out DOT file
-        $out .= $dot->createDOTDump();
+        if (isset($_POST["browser"]) && $_POST["browser"] == "true" && $this->isRepeatable($dot->settings)) {
+            $out .= $this->createDotDumpOnce($dot, $tree);
+        } else {
+            $out .= $dot->createDOTDump();
+        }
         // Not earlier, as the saved row stays locked until the end of the request, and other requests wait for it
         $settings->saveUserSettings($this, $tree, $dot->settings);
         if (isset($_POST["browser"]) && $_POST["browser"] == "true") {
@@ -390,6 +395,65 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
             Diagram::updateRecordCount($dot->settings['time_token'], sizeof($dot->individuals), sizeof($dot->families), substr_count($out, '<IMG'));
         }
         return $r;
+    }
+
+    /**
+     * @param array<mixed> $settings
+     * @return bool Whether the same settings always lead to the same diagram
+     */
+    private function isRepeatable(array $settings): bool
+    {
+        return !$settings['enable_debug_mode']
+            && (int) $settings['arrow_colour_type'] !== Settings::OPTION_ARROW_RANDOM_COLOUR
+            && (int) $settings['arrow_style'] !== 50; // Random
+    }
+
+    /**
+     * Large diagrams take seconds, and most of the time the same one is opened again. So keep the last one of each user
+     * until the settings or something in the tree changes.
+     */
+    private function createDotDumpOnce(Dot $dot, Tree $tree): string
+    {
+        $settings = $dot->settings;
+        $starts = $settings['xref_list'];
+        unset($settings['xref_list'], $settings['time_token'], $settings['temp_dir'], $settings['updated_date']);
+        $state = [$settings, ClippingsCart::getXrefsInCart($tree), I18N::languageTag(), date('Y-m-d'), Webtrees::VERSION, filemtime(__DIR__ . '/app/Dot.php'), route(ModuleAction::class, ['module' => $this->name(), 'action' => 'Chart', 'tree' => $tree->name()])];
+        // webtrees 2.3 replaced the database library used by earlier versions with its own
+        $new = method_exists(DB::class, 'query');
+        $rows = fn (string $table, string $column, $value) => $new
+            ? DB::query($table)->whereEqual($column, $value)
+            : DB::table($table)->where($column, '=', $value);
+        // Changes are recorded, but not an import, so also count the records
+        foreach (['change' => 'gedcom_id', 'individuals' => 'i_file', 'families' => 'f_file', 'media' => 'm_file', 'link' => 'l_file'] as $table => $column) {
+            $state[] = $rows($table, $column, $tree->id())->count();
+        }
+        $state[] = ($new ? $rows('change', 'gedcom_id', $tree->id())->whereEqual('status', 'pending') : $rows('change', 'gedcom_id', $tree->id())->where('status', '=', 'pending'))->count();
+        // Who may see what
+        foreach (['gedcom_setting', 'default_resn', 'user_gedcom_setting'] as $table) {
+            $state[] = json_encode($rows($table, 'gedcom_id', $tree->id())->select('*')->get());
+        }
+        $state[] = json_encode($rows('user_setting', 'user_id', Auth::id() ?? 0)->whereIn('setting_name', [UserInterface::PREF_IS_ADMINISTRATOR, UserInterface::PREF_TIME_ZONE])->select('*')->get());
+        $state = md5(serialize($state));
+        $hash = $state . md5($starts);
+
+        $cache = Registry::cache()->file();
+        $key = $this->name() . '-diagram-' . $tree->id() . '-' . Auth::id();
+        $create = function () use ($dot, $hash): array {
+            $out = $dot->createDOTDump();
+            return ['hash' => $hash, 'data' => gzcompress(serialize([$out, $dot->individuals, $dot->families, $dot->messages, $dot->structure, $dot->known]), 1)];
+        };
+        $read = fn (array $diagram): array => unserialize(gzuncompress($diagram['data']), ['allowed_classes' => false]);
+        $diagram = $cache->remember($key, $create);
+        if ($diagram['hash'] !== $hash) {
+            // Only other starting individuals: the tiles stay the same
+            if (str_starts_with($diagram['hash'], $state)) {
+                $dot->known = $read($diagram)[5];
+            }
+            $cache->forget($key);
+            $diagram = $cache->remember($key, $create);
+        }
+        [$out, $dot->individuals, $dot->families, $dot->messages, $dot->structure] = $read($diagram);
+        return $out;
     }
 
     /**

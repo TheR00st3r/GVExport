@@ -11,6 +11,37 @@ const Diagram = {
     },
 
     svg: {
+        /** The last drawings by their description. Placing the tiles is slow, so unfolding a branch reuses them. */
+        drawings: new Map(),
+        /** Loading Graphviz takes time, and it gets faster while it is used */
+        graphviz: null,
+
+        /**
+         * @param {string} dot
+         * @param {{name: string, width: string, height: string}[]} images
+         * @returns {Promise<SVGSVGElement>}
+         */
+        async draw(dot, images) {
+            let drawing = this.drawings.get(dot);
+            if (!drawing) {
+                this.graphviz ??= Viz.instance();
+                try {
+                    drawing = (await this.graphviz).renderString(dot, {format: 'svg', images: images});
+                } catch (e) {
+                    this.graphviz = null; // It may be out of memory, so start again with a new one
+                    throw e;
+                }
+                drawing = drawing
+                    // half of bug fix for photos not showing in browser - we change & to %26 in functions_dot.php
+                    .replaceAll('%26', '&amp;')
+                    // Don't show anything when hovering on blank space
+                    .replace('<title>WT_Graph</title>', '');
+            }
+            // Only the last two, as they can be several megabytes
+            this.drawings = new Map([...this.drawings].filter(([key]) => key !== dot).slice(-1)).set(dot, drawing);
+            return document.importNode(new DOMParser().parseFromString(drawing, 'image/svg+xml').documentElement, true);
+        },
+
         /**
          * Clip path for different photo shapes
          * 
@@ -59,10 +90,6 @@ const Diagram = {
                 a[i].removeAttribute("xlink:title");
             }
             
-            //half of bug fix for photos not showing in browser - we change & to %26 in functions_dot.php
-            element.innerHTML = element.innerHTML.replaceAll("%26", "&amp;");
-            // Don't show anything when hovering on blank space
-            element.innerHTML = element.innerHTML.replaceAll("<title>WT_Graph</title>", "");
             // Set SVG viewBox to height/width so image is not cut off
             element.setAttribute("viewBox", "0 0 " + element.getAttribute("width").replace("pt", "") + " " + element.getAttribute("height").replace("pt", ""));
         }

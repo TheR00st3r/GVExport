@@ -240,6 +240,31 @@ const Interactive = {
         return changed;
     },
 
+    /**
+     * Leave the folded branches out of the description of the diagram, as Dot::removeFoldedRecords() does for downloads
+     *
+     * @param {string} dot
+     * @param structure
+     * @returns {string}
+     */
+    removeFolded(dot, structure) {
+        const hidden = new Set();
+        this.formList('folded_xrefs').forEach((id) => {
+            hidden.add(id.replaceAll(':', '_')); // In combined mode, arrows lead to a person inside the tile of a family
+            hidden.add((structure.people[id] ?? structure.families[id])?.node);
+        });
+        if (hidden.size === 0) return dot;
+
+        let keep = true;
+        return dot.split('\n').filter((line) => {
+            // Names of tiles and both ends of arrows. Other lines belong to the one before.
+            const [, from, to, port] = line.match(/^([^\s:]+)(?: -> ([^\s:]+)(?::(\S+))?)? +\[/) ?? [];
+            if (from) keep = !hidden.has(from) && !hidden.has(to) && !hidden.has(port);
+            if (line === '}') keep = true;
+            return keep;
+        }).join('\n');
+    },
+
     formList(id) {
         return document.getElementById(id).value.split(',').map((xref) => xref.trim()).filter((xref) => xref !== '');
     },

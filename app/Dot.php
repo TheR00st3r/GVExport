@@ -68,6 +68,8 @@ class Dot
 	var array $messages = array(); // messages for toast system
 	/** @var array<string,array<mixed>> Who is related to whom, used by the interactive browser view */
 	public array $structure = [];
+	/** @var array<string,array<mixed>> What was found out about each record, so the next diagram with the same settings can use it */
+	public array $known = ['photos' => [], 'people' => [], 'tiles' => []];
 	private const ERROR_CHAR = "E:"; // Messages that start with this will be highlighted
 	private Tree $tree;
 	public string $debug_string = "";
@@ -261,17 +263,18 @@ class Dot
 			foreach ($i->spouseFamilies() as $f) {
 				$more_down = $more_down || $this->hasMissing($f->children());
 			}
-			$birth = $i->getBirthDate()->gregorianYear();
-			$death = $i->getDeathDate()->gregorianYear();
-			$people[$pid] = [
-				'name' => html_entity_decode(strip_tags($i->fullName()), ENT_QUOTES | ENT_HTML5),
-				'node' => $combined ? null : self::convertID($pid),
-				'birth' => $birth ?: null,
-				// Without a death date, assume dead people did not get older than webtrees considers possible
-				'death' => $death ?: ($birth && $i->isDead() ? $birth + $max_age : null),
-				'more_up' => $more_up,
-				'more_down' => $more_down,
-			];
+			if (!isset($this->known['people'][$pid])) {
+				$birth = $i->getBirthDate()->gregorianYear();
+				$death = $i->getDeathDate()->gregorianYear();
+				$this->known['people'][$pid] = [
+					'name' => html_entity_decode(strip_tags($i->fullName()), ENT_QUOTES | ENT_HTML5),
+					'node' => $combined ? null : self::convertID($pid),
+					'birth' => $birth ?: null,
+					// Without a death date, assume dead people did not get older than webtrees considers possible
+					'death' => $death ?: ($birth && $i->isDead() ? $birth + $max_age : null),
+				];
+			}
+			$people[$pid] = $this->known['people'][$pid] + ['more_up' => $more_up, 'more_down' => $more_down];
 		}
 
 		$families = [];
@@ -426,8 +429,9 @@ class Dot
 		// ### Print the individuals list ###
 		if ($this->settings["diagram_type"] != "combined") {
 			foreach ($this->individuals as $person_attributes) {
-				$person = new Person($person_attributes, $this);
-				$out .= $person->printPerson($sharednotes);
+				$key = $person_attributes['pid'] . ($person_attributes['rel'] ? ' related' : '');
+				$this->known['tiles'][$key] ??= (new Person($person_attributes, $this))->printPerson($sharednotes);
+				$out .= $this->known['tiles'][$key];
 			}
 		}
 
@@ -447,7 +451,9 @@ class Dot
 						$out .= $this->printFamily($fid, $nodeName, $sharednotes);
 					}
 				} elseif ($this->settings["diagram_type"] != "combined") {
-					$out .= $this->printFamily($fid, $fid, $sharednotes);
+					$key = $fid . json_encode($fam_data);
+					$this->known['tiles'][$key] ??= $this->printFamily($fid, $fid, $sharednotes);
+					$out .= $this->known['tiles'][$key];
 				}
 			}
 		}
@@ -1118,7 +1124,7 @@ class Dot
 		// -------------
 		// Add photo. The full list only tells who is related, and covers the whole tree.
 		if (!$full && $this->isPhotoRequired()) {
-			[$individuals[$pid]["pic"], $individuals[$pid]["pic" . "_title"], $individuals[$pid]["pic" . "_link"]] = $this->addPhotoToIndi($pid);
+			[$individuals[$pid]["pic"], $individuals[$pid]["pic" . "_title"], $individuals[$pid]["pic" . "_link"]] = $this->known['photos'][$pid] ??= $this->addPhotoToIndi($pid);
 
 			if ($this->settings["show_birth_first_image"]) {
 				[$individuals[$pid]["pic_birth_first"], $individuals[$pid]["pic_birth_first" . "_title"], $individuals[$pid]["pic_birth_first" . "_link"]] = $this->addFirstPhotoFromFactsToIndi($pid, Gedcom::BIRTH_EVENTS);
