@@ -375,7 +375,6 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
         // Not earlier, as the saved row stays locked until the end of the request, and other requests wait for it
         $settings->saveUserSettings($this, $tree, $dot->settings);
         if (isset($_POST["browser"]) && $_POST["browser"] == "true") {
-            $dot->messages[] = I18N::translate('Generated diagram with %s individuals, %s family records, and %s images', (string) sizeof($dot->individuals), (string) sizeof($dot->families), (string) substr_count($out, '<IMG'));
             $response['messages'] = $dot->messages;
             $response['enable_debug_mode'] = $dot->debug_string;
             $response['dot'] = $out;

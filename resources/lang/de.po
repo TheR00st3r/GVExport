@@ -2762,3 +2762,6 @@ msgstr "Das Diagramm konnte nicht erstellt werden. Einzelheiten stehen in den Pr
 
 msgid "The connection to the server was lost. Please try again."
 msgstr "Die Verbindung zum Server wurde unterbrochen. Bitte versuchen Sie es noch einmal."
+
+msgid "Modern design"
+msgstr "Modernes Design"

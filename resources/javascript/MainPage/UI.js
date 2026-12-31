@@ -959,54 +959,7 @@ const UI = {
                             count ++;
                             continue;
                         }
-                        let minX = null;
-                        let minY = null;
-                        let maxX = null;
-                        let maxY = null;
-                        let x = null;
-                        let y = null;
-                        const group = titles[i].parentElement;
-                        // We need to locate the element within the SVG. We use "polygon" here because it is the
-                        // only element that will always exist and that also has position information
-                        // (other elements like text, image, etc. can be disabled by the user)
-                        const polygonList = group.getElementsByTagName('polygon');
-                        let points;
-                        if (polygonList.length !== 0) {
-                            points = polygonList[0].getAttribute('points').split(" ");
-                            // Find largest and smallest X and Y value out of all the points of the polygon
-                            for (let k = 0; k < points.length; k++) {
-                                // If path instructions, ignore
-                                if (points[k].replace(/[a-z]/gi, '') !== points[k]) break;
-                                const x = parseFloat(points[k].split(',')[0]);
-                                const y = parseFloat(points[k].split(',')[1]);
-                                if (minX === null || x < minX) {
-                                    minX = x;
-                                }
-                                if (minY === null || y < minY) {
-                                    minY = y;
-                                }
-                                if (maxX === null || x > maxX) {
-                                    maxX = x;
-                                }
-                                if (maxY === null || y > maxY) {
-                                    maxY = y;
-                                }
-                            }
-
-                            // Get the average of the largest and smallest, so we can position the element in the middle
-                            x = (minX + maxX) / 2;
-                            y = (minY + maxY) / 2;
-
-                        } else {
-                            const textList = group.getElementsByTagName('text');
-                            if (textList.length !== 0) {
-                                x = textList[0].getAttribute('x');
-                                y = textList[0].getAttribute('y');
-                            } else {
-                                console.warn("No polygon or text found for XREF:", xref, group);
-                                return [false, null, null];
-                            }
-                        }
+                        const [x, y] = this.getCentre(titles[i].parentElement);
                         return [true, x, y];
                     }
                 }
@@ -1014,6 +967,21 @@ const UI = {
             return [false, null, null];
         },
 
+
+        /**
+         * The middle of a tile, read from its outline. Works without the tile being part of the page.
+         *
+         * @param {SVGElement} group
+         * @returns {number[]}
+         */
+        getCentre(group) {
+            const shape = group.querySelector('polygon, path, ellipse, text');
+            if (shape.matches('ellipse')) return [shape.getAttribute('cx'), shape.getAttribute('cy')];
+            if (shape.matches('text')) return [shape.getAttribute('x'), shape.getAttribute('y')];
+            const numbers = (shape.getAttribute('points') ?? shape.getAttribute('d')).match(/-?[\d.]+/g).map(Number);
+            const middle = (values) => (Math.min(...values) + Math.max(...values)) / 2;
+            return [middle(numbers.filter((_, i) => i % 2 === 0)), middle(numbers.filter((_, i) => i % 2 === 1))];
+        },
 
         /**
          * Finds the family's tile from the provided XREF, and returns position information
@@ -1029,20 +997,7 @@ const UI = {
                 let xrefs = titles[i].innerHTML.split("_");
                 for (let j=0; j<xrefs.length; j++) {
                     if (xrefs[j] === xref) {
-                        let x = null;
-                        let y = null;
-                        const group = titles[i].parentElement;
-                        // We need to locate the element within the SVG. We use "ellipse" here because it is the
-                        // only element that will always exist and that also has position information
-                        // (other elements like text, image, etc. can be disabled by the user)
-                        const list = group.getElementsByTagName('ellipse');
-                        if (list.length !== 0) {
-                            x = list[0].getAttribute('cx');
-                            y = list[0].getAttribute('cy');
-                        } else {
-                            x = group.getElementsByTagName('text')[0].getAttribute('x');
-                            y = group.getElementsByTagName('text')[0].getAttribute('y')
-                        }
+                        const [x, y] = this.getCentre(titles[i].parentElement);
                         return [true, x, y];
                     }
                 }

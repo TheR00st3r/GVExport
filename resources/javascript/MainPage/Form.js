@@ -83,6 +83,7 @@ const Form = {
      */
     presets: {
         definitions: {
+            get modern() { return MODERN_DESIGN; }, // Not known on the settings page of the control panel
             family: {include_ancestors: true, ancestor_levels: 2, include_descendants: true, descendant_levels: 2, include_siblings: true, include_all_relatives: true, include_spouses: true, include_all: false},
             ancestors: {include_ancestors: true, ancestor_levels: 4, include_descendants: false, include_siblings: false, include_all_relatives: false, include_spouses: false, include_all: false},
             descendants: {include_ancestors: false, include_descendants: true, descendant_levels: 4, include_siblings: false, include_all_relatives: false, include_spouses: true, include_all: false},
@@ -1172,11 +1173,6 @@ const Form = {
          */
         changeIndiTileShape(e) {
             Form.event.roundedRectangleNotificationCheck();
-        },
-
-        changeDiagramType(e) {
-            
-            Form.event.roundedRectangleNotificationCheck()
         },
 
         roundedRectangleNotificationCheck() {

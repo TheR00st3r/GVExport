@@ -1006,6 +1006,47 @@ h4 {
     opacity: 0.12;
 }
 
+/* Next to the buttons in the corner */
+#gve_counts {
+    position: absolute;
+    left: 52px;
+    bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    max-width: calc(100% - 270px);
+    margin: 0;
+    padding: 5px 10px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 8px;
+    background-color: var(--bs-body-bg, white);
+    color: var(--bs-body-color, black);
+    font-size: 0.85em;
+    pointer-events: none;
+}
+
+#gve_counts:not(.show) {
+    display: none;
+}
+
+#gve_counts dt, #gve_counts dd {
+    display: inline;
+    margin: 0;
+    font-weight: normal;
+}
+
+#gve_counts dd {
+    font-weight: bold;
+}
+
+.gve-small #gve_counts {
+    left: 60px;
+}
+
+.gve-small.gve-show-timeline #gve_counts {
+    bottom: 60px;
+}
+
 #gve_focus_bar {
     position: absolute;
     bottom: 60px;

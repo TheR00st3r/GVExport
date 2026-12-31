@@ -56,6 +56,25 @@ class Settings
     /** @var array<mixed> */
     private array $defaultSettings;
 
+    /** Settings for the look of the diagram, with the defaults up to version 2.2.7 */
+    public const OLD_DESIGN = [
+        'indi_tile_shape'     => '0',
+        'male_col'            => '#ADD8E6',
+        'female_col'          => '#FFB6C1',
+        'other_gender_col'    => '#FCEAA1',
+        'unknown_gender_col'  => '#CCEECC',
+        'family_col'          => '#FFFFEE',
+        'background_col'      => '#EEEEEE',
+        'indi_background_col' => '#FEFEFE',
+        'border_col'          => '#606060',
+        'indi_border_col'     => '#606060',
+        'arrows_default'      => '#555555',
+        'font_colour_name'    => '#333333',
+        'font_colour_details' => '#555555',
+        'ranksep'             => '100%',
+        'nodesep'             => '100%',
+    ];
+
     /**
      * Settings instance always starts with default settings
      */
@@ -120,6 +139,7 @@ class Settings
         if ($loaded != "preference not set") {
             $loaded_settings = json_decode($loaded, true);
             if (json_last_error() === JSON_ERROR_NONE) {
+                $loaded_settings = self::migrateDesign($loaded_settings);
                 foreach ($settings as $preference => $value) {
                     if (self::shouldLoadSetting($preference, self::CONTEXT_ADMIN)) {
                         if (isset($loaded_settings[$preference])) {
@@ -208,6 +228,23 @@ class Settings
         return $settings;
     }
 
+    /**
+     * The look of the diagram was saved for everyone, even if nothing was changed. Leave out the saved values if they
+     * are exactly the defaults before the design was changed, so the new defaults are used.
+     *
+     * @param array<mixed> $settings
+     * @return array<mixed>
+     */
+    public static function migrateDesign(array $settings): array
+    {
+        foreach (self::OLD_DESIGN as $name => $value) {
+            if (isset($settings[$name]) && strcasecmp((string) $settings[$name], $value) !== 0) {
+                return $settings;
+            }
+        }
+        return array_diff_key($settings, self::OLD_DESIGN);
+    }
+
     /** Given an array of settings, migrate old settings into the new settings structure
      *
      * @param array<mixed> $settings
@@ -249,7 +286,7 @@ class Settings
 
         $migrated['highlight_custom_json'] = json_encode($highlight);
 
-        return $migrated;
+        return self::migrateDesign($migrated);
     }
 
     /**

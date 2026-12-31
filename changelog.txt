@@ -12,6 +12,8 @@ Unreleased
   - New       : Templates in the options sidebar to change several settings with one click
   - New       : Diagram, menus and buttons can be used with the keyboard
   - New       : Dark mode, if the theme of webtrees uses it
+  - New       : The number of individuals, families and photos is always shown on the diagram, instead of in a short message
+  - Changed   : New design of the diagram: rounded tiles with a coloured bar, bold names, softer colours and lines. It is used unless the look of the diagram was changed before, a template in the options sidebar applies it at any time
   - Changed   : New design of the options sidebar, with a card for each section and the labels above the fields
   - Changed   : The diagram is shown next to the options sidebar instead of behind it, the sidebar is closed at first on small screens
   - Changed   : On phones the context menu opens at the bottom of the screen, and the toolbar is behind a button

@@ -53,8 +53,8 @@ export async function checkDefaults(page: Page, admin: Boolean) {
     await expect(page.locator('#diagtype_decorated')).toBeChecked();
     await expect(page.locator('#diagtype_combined')).not.toBeChecked();
     // Shapes
-    await expect(page.locator('#indi_tile_shape')).toHaveValue('0');
-    await expect(page.locator('#indi_tile_shape')).toHaveValue('0');
+    await expect(page.locator('#indi_tile_shape')).toHaveValue('10');
+    await expect(page.locator('#indi_tile_shape')).toHaveValue('10');
     await expect(page.locator('#shape_sex_male')).toHaveValue('0');
     await expect(page.locator('#shape_sex_female')).toHaveValue('10');
     await expect(page.locator('#shape_sex_other')).toHaveValue('0');
@@ -73,7 +73,7 @@ export async function checkDefaults(page: Page, admin: Boolean) {
     await expect(page.locator('#photo_resolution')).toHaveValue('100%');
     // Colours
     await expect(page.locator('#bg_col_type')).toHaveValue('200');
-    await expect(page.locator('#indi_background_col')).toHaveValue('#fefefe');
+    await expect(page.locator('#indi_background_col')).toHaveValue('#ffffff');
     await expect(page.locator('#indi_background_dead_col')).toHaveValue('#cccccc');
     await expect(page.locator('#indi_background_living_col')).toHaveValue('#fefefe');
     await expect(page.locator('#indi_background_age_low_col')).toHaveValue('#cc5555');
@@ -92,7 +92,7 @@ export async function checkDefaults(page: Page, admin: Boolean) {
     await expect(page.locator('#indi_stripe_age_high')).toHaveValue('100');
     
     await expect(page.locator('#border_col_type')).toHaveValue('320');
-    await expect(page.locator('#indi_border_col')).toHaveValue('#606060');
+    await expect(page.locator('#indi_border_col')).toHaveValue('#cbd5e1');
     await expect(page.locator('#indi_border_dead_col')).toHaveValue('#cccccc');
     await expect(page.locator('#indi_border_living_col')).toHaveValue('#fefefe');
     await expect(page.locator('#indi_border_age_low_col')).toHaveValue('#cc5555');
@@ -104,10 +104,10 @@ export async function checkDefaults(page: Page, admin: Boolean) {
     await expect(page.locator('#sharednote_col_enable')).not.toBeChecked();
     await expect(page.locator('#sharednote_col_default')).toHaveValue('#ed333b');
 
-    await expect(page.locator('#male_col')).toHaveValue('#add8e6');
-    await expect(page.locator('#female_col')).toHaveValue('#ffb6c1');
-    await expect(page.locator('#other_gender_col')).toHaveValue('#fceaa1');
-    await expect(page.locator('#unknown_gender_col')).toHaveValue('#cceecc');
+    await expect(page.locator('#male_col')).toHaveValue('#93c5fd');
+    await expect(page.locator('#female_col')).toHaveValue('#f9a8d4');
+    await expect(page.locator('#other_gender_col')).toHaveValue('#fcd34d');
+    await expect(page.locator('#unknown_gender_col')).toHaveValue('#cbd5e1');
     await expect(page.locator('#male_unrelated_col')).toHaveValue('#eef8f8');
     await expect(page.locator('#female_unrelated_col')).toHaveValue('#fdf2f2');
     await expect(page.locator('#oth_gender_unrel_col')).toHaveValue('#fcf7e3');
@@ -117,14 +117,14 @@ export async function checkDefaults(page: Page, admin: Boolean) {
     await expect(page.locator('#unkn_gender_unrel_col')).toHaveValue('#d6eed6');
     await expect(page.locator('#highlight_custom_fams')).not.toBeChecked();
     await expect(page.locator('#highlight_custom_fams_col')).toHaveValue('#fffdc3');
-    await expect(page.locator('#family_col')).toHaveValue('#ffffee');
-    await expect(page.locator('#border_col')).toHaveValue('#606060');
+    await expect(page.locator('#family_col')).toHaveValue('#e2e8f0');
+    await expect(page.locator('#border_col')).toHaveValue('#cbd5e1');
     // Font
     await expect(page.locator('#typeface')).toHaveValue('0');
     await expect(page.locator('#font_size_name')).toHaveValue('12');
     await expect(page.locator('#font_size')).toHaveValue('10');
-    await expect(page.locator('#font_colour_name')).toHaveValue('#333333');
-    await expect(page.locator('#font_colour_details')).toHaveValue('#555555');
+    await expect(page.locator('#font_colour_name')).toHaveValue('#1e293b');
+    await expect(page.locator('#font_colour_details')).toHaveValue('#475569');
     // Page links
     await expect(page.locator('#add_links')).toBeChecked();
     // Abbreviations
@@ -159,20 +159,20 @@ export async function checkDefaults(page: Page, admin: Boolean) {
     // Diagram DPI
     await expect(page.locator('#dpi')).toHaveValue('72');
     // Spacing
-    await expect(page.locator('#ranksep')).toHaveValue('100%');
-    await expect(page.locator('#nodesep')).toHaveValue('100%');
+    await expect(page.locator('#ranksep')).toHaveValue('200%');
+    await expect(page.locator('#nodesep')).toHaveValue('150%');
     // Layout
     await expect(page.locator('#cl_type_ss')).toBeChecked();
     await expect(page.locator('#cl_type_ou')).not.toBeChecked();
     // Diagram style
     await expect(page.locator('#arrow_style')).toHaveValue('0');
     await expect(page.locator('#arrow_colour_type')).toHaveValue('350');
-    await expect(page.locator('#arrows_default')).toHaveValue('#555555');
+    await expect(page.locator('#arrows_default')).toHaveValue('#94a3b8');
     await expect(page.locator('#colour_arrow_related')).not.toBeChecked();
     await expect(page.locator('#arrows_related')).toHaveValue('#222266');
     await expect(page.locator('#arrows_not_related')).toHaveValue('#226622');
     await expect(page.locator('#show_pedigree_type')).not.toBeChecked();
-    await expect(page.locator('#background_col')).toHaveValue('#eeeeee');
+    await expect(page.locator('#background_col')).toHaveValue('#f8fafc');
 
 
     // General settings

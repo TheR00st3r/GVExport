@@ -35,6 +35,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
     let url_xref_treatment = "<?= e($vars['url_xref_treatment']); ?>";
     let shared_note_default = "<?= $vars['sharednote_col_default']; ?>";
     let firstRender = <?= $vars['first_render'] ? 'true' : 'false'; ?>;
+    const MODERN_DESIGN = <?= json_encode(array_map(strval(...), array_intersect_key($settings, Settings::OLD_DESIGN))) ?>;
     const TREE_NAME = "<?= e($tree->name()); ?>";
     const TREE_FAVORITES_MODULE_ACTIVE = <?= $module->module_service->findByInterface(FamilyTreeFavoritesModule::class)->first() === null || !Auth::isManager($tree) ? "false" : "true" ?>;
     const MY_FAVORITES_MODULE_ACTIVE = <?= $module->module_service->findByInterface(UserFavoritesModule::class)->first() === null ? "false" : "true" ?>;
@@ -396,8 +397,10 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             // scroll to the nominated individual
             if (xref) {
                 UI.scrollToRecord(xref, xrefType, scrollX, scrollY, zoom);
-            } else {
-                UI.scrollToRecord(mainXref, 'indi', previousPosition?.x, previousPosition?.y, previousPosition?.zoom, 0, false);
+            } else if (!UI.scrollToRecord(mainXref, 'indi', previousPosition?.x, previousPosition?.y, previousPosition?.zoom, 0, false)) {
+                // Diagrams of the clippings cart may not contain the starting individual, so show any other tile
+                const show = (type) => (id) => UI.scrollToRecord(id, type, null, null, null, 0, false);
+                Object.keys(structure.people).some(show('indi')) || Object.keys(structure.families).some(show('fam'));
             }
 
             UI.calculateDiagramSize.updateDiagramSize();

@@ -480,7 +480,7 @@ class Dot
 									$line_style = $this->getLineStyle();
 									$arrow_desc = $this->getArrowLabel($f, $child);
 									$arrow_label = empty($arrow_desc) ? '' : $arrow_desc;
-									$out .= $nodeName . " -> " . $family_name . ":" . $this->convertID($child->xref()) . " [" . $arrow_label . "color=\"$arrow_colour\", style=\"" . $line_style . "\", arrowsize=0.3] \n";
+									$out .= $nodeName . " -> " . $family_name . ":" . $this->convertID($child->xref()) . " [" . $arrow_label . "color=\"$arrow_colour\", style=\"" . $line_style . "\"] \n";
 								}
 							}
 						}
@@ -505,12 +505,12 @@ class Dot
 					// Draw an arrow from HUSB to FAM
 					if (!empty($husb_id) && (isset($this->individuals[$husb_id]))) {
 						$line_style = $this->getLineStyle();
-						$out .= $this->convertID($husb_id) . " -> " . $this->convertID($fid) . " [color=\"" . $parent_arrow_colour . "\", style=\"" . $line_style . "\", arrowsize=0.3]\n";
+						$out .= $this->convertID($husb_id) . " -> " . $this->convertID($fid) . " [color=\"" . $parent_arrow_colour . "\", style=\"" . $line_style . "\"]\n";
 					}
 					// Draw an arrow from WIFE to FAM
 					if (!empty($wife_id) && (isset($this->individuals[$wife_id]))) {
 						$line_style = $this->getLineStyle();
-						$out .= $this->convertID($wife_id) . " -> " . $this->convertID($fid) . " [color=\"" . $parent_arrow_colour . "\", style=\"" . $line_style . "\", arrowsize=0.3]\n";
+						$out .= $this->convertID($wife_id) . " -> " . $this->convertID($fid) . " [color=\"" . $parent_arrow_colour . "\", style=\"" . $line_style . "\"]\n";
 					}
 					// Draw an arrow from FAM to each CHIL
 					foreach ($f->children() as $child) {
@@ -518,7 +518,7 @@ class Dot
 							$arrow_colour = $this->getChildArrowColour($child, $fid);
 							$line_style = $this->getLineStyle();
 							$arrow_label = $this->getArrowLabel($f, $child);
-							$out .= $this->convertID($fid) . " -> " . $this->convertID($child->xref()) . " [" . $arrow_label . "color=\"$arrow_colour\", style=\"" . $line_style . "\", arrowsize=0.3]\n";
+							$out .= $this->convertID($fid) . " -> " . $this->convertID($child->xref()) . " [" . $arrow_label . "color=\"$arrow_colour\", style=\"" . $line_style . "\"]\n";
 						}
 					}
 				}
@@ -537,10 +537,10 @@ class Dot
 						if (isset($this->individuals[$child->xref()])) {
 							$line_style = $this->getLineStyle();
 							if (!empty($husb_id) && (isset($this->individuals[$husb_id]))) {
-								$out .= $this->convertID($husb_id) . " -> " . $this->convertID($child->xref()) . " [color=\"#555555\", style=\"" . $line_style . "\", arrowsize=0.3]\n";
+								$out .= $this->convertID($husb_id) . " -> " . $this->convertID($child->xref()) . " [color=\"#555555\", style=\"" . $line_style . "\"]\n";
 							}
 							if (!empty($wife_id) && (isset($this->individuals[$wife_id]))) {
-								$out .= $this->convertID($wife_id) . " -> " . $this->convertID($child->xref()) . " [color=\"#555555\", style=\"" . $line_style . "\", arrowsize=0.3]\n";
+								$out .= $this->convertID($wife_id) . " -> " . $this->convertID($child->xref()) . " [color=\"#555555\", style=\"" . $line_style . "\"]\n";
 							}
 						}
 					}
@@ -630,7 +630,7 @@ class Dot
 		$out .= "bgcolor=\"" . $this->settings['background_col'] . "\"\n";
 		#splines https://gitlab.com/graphviz/graphviz/-/blob/main/lib/common/utils.c
 		$out .= "splines=\"spline\"\n";   #<- default
-		$out .= "edge [ style=solid, arrowhead=normal, arrowtail=none];\n";
+		$out .= "edge [ style=solid, arrowhead=none, arrowtail=none, penwidth=1.3];\n";
 		$out .= "node [ shape=plaintext font_size=\"" . $this->settings['font_size'] . "\" fontname=\"" . $this->settings["typefaces"][$this->settings["typeface"]] . "\"];\n";
 		return $out;
 	}
@@ -966,11 +966,11 @@ class Dot
 					$out .= ", label=" . "< >";
 				} else {
 					if ($i == 0) {
-						$out .= "color=\"" . $this->settings["border_col"] . "\",fillcolor=\"" . $fill_colour . "\", $href shape=oval, style=\"filled\", margin=0.01";
-						$out .= ", label=" . "<<TABLE border=\"0\" CELLPADDING=\"5\" CELLSPACING=\"0\"><TR><TD>";
+						$out .= "color=\"" . $this->settings["border_col"] . "\",fillcolor=\"" . $fill_colour . "\", $href shape=box, style=\"rounded,filled\", margin=0, width=0.3, height=0.3";
+						$out .= ", label=" . "<<TABLE border=\"0\" CELLPADDING=\"6\" CELLSPACING=\"0\"><TR><TD>";
 					}
 					if ($hasMarriages) {
-						$out .= "<FONT COLOR=\"" . $this->settings["font_colour_details"] . "\" POINT-SIZE=\"" . ($this->settings["font_size"]) . "\">" . (empty($marriage_prefix_array[$i]) ? "" : $marriage_prefix_array[$i]) . (empty($marriageType_array[$i]) ? "" : $marriageType_array[$i]) . (empty($marriageEmpty_array[$i]) ? "" : $marriageEmpty_array[$i] . " ") . (empty($marriagedate_array[$i]) ? "" : $marriagedate_array[$i]) . "<BR />" . (empty($marriageplace_array[$i]) ? "" : "(" . $marriageplace_array[$i] . ")") . "</FONT>";
+						$out .= "<FONT COLOR=\"" . $this->settings["font_colour_details"] . "\" POINT-SIZE=\"" . ($this->settings["font_size"]) . "\">" . (empty($marriage_prefix_array[$i]) ? "" : $marriage_prefix_array[$i]) . (empty($marriageType_array[$i]) ? "" : $marriageType_array[$i]) . (empty($marriageEmpty_array[$i]) ? "" : $marriageEmpty_array[$i] . " ") . (empty($marriagedate_array[$i]) ? "" : $marriagedate_array[$i]) . (empty($marriageplace_array[$i]) ? "" : "<BR />(" . $marriageplace_array[$i] . ")") . "</FONT>";
 
 						if ($this->isPhotoRequired()) {
 							if ($this->settings["show_marriage_first_image"] && !empty($pic_marriage_first_array[$i])) {
@@ -981,7 +981,7 @@ class Dot
 						}
 					}
 					if ($hasDivorces) {
-						$out .= "<FONT COLOR=\"" . $this->settings["font_colour_details"] . "\" POINT-SIZE=\"" . ($this->settings["font_size"]) . "\">" . (empty($divorce_prefix_array[$i]) ? "" : $divorce_prefix_array[$i]) . (empty($divorceEmpty_array[$i]) ? "" : $divorceEmpty_array[$i] . " ") . (empty($divorcedate_array[$i]) ? "" : $divorcedate_array[$i]) . "<BR />" . (empty($divorceplace_array[$i]) ? "" : "(" . $divorceplace_array[$i] . ")") . "</FONT>";
+						$out .= "<FONT COLOR=\"" . $this->settings["font_colour_details"] . "\" POINT-SIZE=\"" . ($this->settings["font_size"]) . "\">" . (empty($divorce_prefix_array[$i]) ? "" : $divorce_prefix_array[$i]) . (empty($divorceEmpty_array[$i]) ? "" : $divorceEmpty_array[$i] . " ") . (empty($divorcedate_array[$i]) ? "" : $divorcedate_array[$i]) . (empty($divorceplace_array[$i]) ? "" : "<BR />(" . $divorceplace_array[$i] . ")") . "</FONT>";
 
 						if ($this->isPhotoRequired()) {
 							if ($this->settings["show_divorce_first_image"] && !empty($pic_divorce_first_array[$i])) {

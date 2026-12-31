@@ -117,6 +117,7 @@ const Interactive = {
         this.clearPath();
         this.findTiles();
         this.measure();
+        this.updateCounts();
 
         this.layer = document.createElement('div');
         this.layer.id = 'gve_layer';
@@ -130,6 +131,23 @@ const Interactive = {
         this.updateLevels();
         panzoomInst.on('transform', () => this.onTransform());
         this.onTransform();
+    },
+
+    /**
+     * Show how many people, families and photos are in the diagram, without the folded branches
+     */
+    updateCounts() {
+        const folded = new Set(this.formList('folded_xrefs'));
+        const count = (records) => Object.keys(records).filter((id) => !folded.has(id)).length;
+        const counts = {
+            individuals: count(this.graph.people),
+            families: count(this.graph.families),
+            photos: rendering.querySelectorAll('svg image').length,
+        };
+        for (const type in counts) {
+            document.getElementById('gve_count_' + type).textContent = counts[type].toLocaleString(document.documentElement.lang);
+        }
+        document.getElementById('gve_counts').classList.add('show');
     },
 
     // ---------------------------------------------------------------- Family graph

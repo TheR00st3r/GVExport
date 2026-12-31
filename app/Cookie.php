@@ -80,7 +80,7 @@ class Cookie
             }
             $json_cookie = json_decode($decompressed);
             if (json_last_error() === JSON_ERROR_NONE) {
-                foreach ($json_cookie as $key => $value) {
+                foreach (Settings::migrateDesign((array) $json_cookie) as $key => $value) {
                     $userDefaultVars[$key] = $value;
                 }
             } else {

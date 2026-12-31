@@ -1,6 +1,8 @@
 import { test, expect } from '../../fixtures.ts';
 import { loadGVExport } from '../common/utils.ts'
 
+declare const Form: any; // Part of the tested page
+
 export function runSharedInteractiveTests(role: 'guest' | 'user') {
     test.describe('Interactive diagram', () => {
         const tiles = '#rendering g.node a[*|href*="/individual/"]';
@@ -95,6 +97,38 @@ export function runSharedInteractiveTests(role: 'guest' | 'user') {
             await page.getByRole('button', { name: 'Undo' }).click();
             await expect(page.locator('#include_ancestors')).toBeChecked();
             await expect.poll(peopleCount(page)).toBe(17);
+        });
+
+        test('number of people is always shown, without folded branches', async ({ page }) => {
+            await loadGVExport(page);
+            const count = page.locator('#gve_count_individuals');
+            await expect(count).toHaveText('17');
+            await page.locator('.gve-fold-open').first().click();
+            await expect(count).not.toHaveText('17');
+            await expect.poll(async () => String(await peopleCount(page)())).toBe(await count.textContent());
+        });
+
+        test('saved settings with the old default look get the new one', async ({ page }) => {
+            const old = {
+                indi_tile_shape: '0', male_col: '#add8e6', female_col: '#ffb6c1', other_gender_col: '#fceaa1', unknown_gender_col: '#cceecc',
+                family_col: '#ffffee', background_col: '#eeeeee', indi_background_col: '#fefefe', border_col: '#606060', indi_border_col: '#606060',
+                arrows_default: '#555555', font_colour_name: '#333333', font_colour_details: '#555555', ranksep: '100%', nodesep: '100%',
+            };
+            const save = async (look: typeof old) => {
+                await loadGVExport(page);
+                const saved = page.waitForResponse((response) => (response.request().postData() ?? '').includes(encodeURIComponent(look.male_col)));
+                await page.evaluate((values) => {
+                    Form.setFields(Object.entries(values).map(([id, value]) => [document.getElementById(id), value]));
+                    Form.handleFormChange();
+                }, look);
+                await saved;
+                await page.reload();
+            };
+            await save(old);
+            await expect(page.locator('#background_col')).toHaveValue('#f8fafc');
+            // Somebody chose a colour, so nothing is changed
+            await save({...old, male_col: '#112233'});
+            await expect(page.locator('#background_col')).toHaveValue('#eeeeee');
         });
 
         test('menu works with the keyboard and escape closes one thing at a time', async ({ page }) => {

@@ -46,7 +46,8 @@ class Person
     {
         $out = "";
         $out .= Dot::convertID($this->attributes['pid']); // Convert the ID, so linked GEDCOMs are displayed properly
-        $out .= " [ label=<";
+        // Without a margin, so the arrows end at the tile
+        $out .= " [ margin=0, label=<";
         $out .= $this->printPersonLabel($this->attributes['pid'], $sharednotes, $this->attributes['rel']);
         $out .= ">";
         $out .= "];\n";
@@ -332,17 +333,26 @@ class Person
             default:
                 $stripe_colour = '';
         }
+        $hasContent = $detailsExist || $this->dot->isPhotoRequired();
+        $stripe = "<TD CELLPADDING=\"2\" BGCOLOR=\"$stripe_colour\" PORT=\"nam\" $size></TD>";
+        // Empty space at the top and bottom, and to the left and right, so nothing covers the rounded corners
+        $spacer = "<TR><TD HEIGHT=\"5\" CELLPADDING=\"0\"></TD></TR>";
+        if ($rounded) {
+            $out .= $spacer;
+        }
         if ($stripe_colour !== '') {
-            if ($rounded) {
-                $out .= "<TR><TD WIDTH=\"7\"></TD><TD COLSPAN=\"6\" CELLPADDING=\"2\" BGCOLOR=\"$stripe_colour\" PORT=\"nam\" $size></TD><TD WIDTH=\"7\"></TD></TR>";
-            } else {
-                $out .= "<TR><TD COLSPAN=\"9\" CELLPADDING=\"2\" BGCOLOR=\"$stripe_colour\" PORT=\"nam\" $size></TD></TR>";
+            if (!$rounded) {
+                $out .= "<TR>" . str_replace('<TD', '<TD COLSPAN="9"', $stripe) . "</TR>";
+            } elseif (!$hasContent) {
+                $out .= "<TR><TD WIDTH=\"5\" CELLPADDING=\"0\"></TD>" . $stripe . "<TD WIDTH=\"5\" CELLPADDING=\"0\"></TD></TR>";
             }
         }
         // Second row (photo, name, birth, death & burial data)
-        if ($detailsExist || $this->dot->isPhotoRequired()) {
+        if ($hasContent) {
             $out .= "<TR>";
-            if ($rounded || $pid == "I_N") {
+            if ($rounded) {
+                $out .= "<TD WIDTH=\"5\" CELLPADDING=\"0\"></TD>" . ($stripe_colour !== '' ? $stripe : '');
+            } elseif ($pid == "I_N") {
                 $out .= "<TD></TD>";
             }
 
@@ -353,7 +363,7 @@ class Person
             }
             // Show name
             if (trim($name) != "") {
-                $out .= "<FONT COLOR=\"" . $this->dot->settings["font_colour_name"] . "\" POINT-SIZE=\"" . ($this->dot->settings["font_size_name"]) . "\">" . $name . "</FONT>";
+                $out .= "<FONT COLOR=\"" . $this->dot->settings["font_colour_name"] . "\" POINT-SIZE=\"" . ($this->dot->settings["font_size_name"]) . "\"><B>" . $name . "</B></FONT>";
                 if (trim($birthData . $deathData . $burialData . $sex . $occupation) != "") {
                     $out .= "<BR />";
                 }
@@ -402,6 +412,9 @@ class Person
                 $out .= "<TD WIDTH=\"7\"></TD>";
             }
             $out .= "</TR>";
+        }
+        if ($rounded) {
+            $out .= $spacer;
         }
         // Close table
         $out .= "</TABLE>";
