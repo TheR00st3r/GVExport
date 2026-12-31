@@ -131,6 +131,26 @@ export function runSharedInteractiveTests(role: 'guest' | 'user') {
             await expect(page.locator('#background_col')).toHaveValue('#eeeeee');
         });
 
+        for (const type of ['decorated', 'combined']) {
+            test('dark mode of the ' + type + ' diagram keeps colours chosen by the user', async ({ page }) => {
+                await loadGVExport(page);
+                await page.locator('#diagtype_' + type).click();
+                await page.evaluate(() => document.documentElement.setAttribute('data-bs-theme', 'dark'));
+                // The tile is rounded, so it is a path
+                const tile = page.locator('#rendering g.node path[fill="#ffffff"]').first();
+                const name = page.locator('#rendering g.node text').filter({ hasText: 'Joe BLOGGS' }).first();
+                await expect(tile).not.toHaveCSS('fill', 'rgb(255, 255, 255)');
+                await expect(name).not.toHaveCSS('fill', 'rgb(30, 41, 59)');
+
+                await page.evaluate(() => {
+                    Form.setFields([[document.getElementById('background_col'), '#ffeedd']]);
+                    Form.handleFormChange();
+                });
+                await expect(tile).toHaveCSS('fill', 'rgb(255, 255, 255)');
+                await expect(name).toHaveCSS('fill', 'rgb(30, 41, 59)');
+            });
+        }
+
         test('menu works with the keyboard and escape closes one thing at a time', async ({ page }) => {
             await loadGVExport(page);
             await expect(page.locator('#gve_layer')).toBeAttached();

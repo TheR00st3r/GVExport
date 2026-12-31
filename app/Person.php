@@ -88,7 +88,9 @@ class Person
             default:
                 $border_colour = $this->dot->settings["border_col"];
         }
-        $out .= "<TD COLOR=\"" . $border_colour . "\"  BORDER=\"1\" " . ($pid == "I_N" ? "COLSPAN=\"2\" WIDTH=\"50\"" : "") . " CELLPADDING=\"0\" PORT=\"" . $pid . "\">";
+        // Rounded tiles have their own border
+        $border = $this->shouldBeRounded($i, $this->dot->settings['indi_tile_shape']) ? 0 : 1;
+        $out .= "<TD COLOR=\"" . $border_colour . "\"  BORDER=\"$border\" " . ($pid == "I_N" ? "COLSPAN=\"2\" WIDTH=\"50\"" : "") . " CELLPADDING=\"0\" PORT=\"" . $pid . "\">";
         $out .= $this->printPersonLabel($pid, $sharednotes, $related);
         $out .= "</TD>";
         return $out;
@@ -299,11 +301,10 @@ class Person
         }
 
         // Draw table
-        if ($this->dot->settings["diagram_type"] == "combined") {
+        $rounded = $this->shouldBeRounded($i, $this->dot->settings['indi_tile_shape']);
+        if ($this->dot->settings["diagram_type"] == "combined" && !$rounded) {
             $out .= "<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"2\" CELLSPACING=\"0\" BGCOLOR=\"" . $indi_bg_colour . "\" $href>";
-            $rounded = false;
         } else {
-            $rounded = $this->shouldBeRounded($i, $this->dot->settings['indi_tile_shape']);
             $style = ($rounded ? 'STYLE="ROUNDED" ' : '');
             $out .= "<TABLE " . $style . "COLOR=\"" . $border_colour . "\" BORDER=\"1\" CELLBORDER=\"0\" CELLPADDING=\"2\" CELLSPACING=\"0\" BGCOLOR=\"" . $indi_bg_colour . "\" $href>";
         }

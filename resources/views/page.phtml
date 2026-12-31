@@ -258,6 +258,9 @@ $usegraphviz = $vars['graphviz_bin'] != "";
 
         // Update render element background to match diagram background
         document.getElementById("rendering").style.background = document.getElementById("background_col").value;
+        // Colours chosen by the user are not replaced in dark mode
+        const colours = ['background_col', 'indi_background_col', 'border_col', 'indi_border_col', 'family_col', 'arrows_default', 'font_colour_name', 'font_colour_details'];
+        document.getElementById('render-container').classList.toggle('gve-default-colours', colours.every((id) => document.getElementById(id).value.toLowerCase() === MODERN_DESIGN[id].toLowerCase()));
 
         // Enable disabled fields so they are included in serialised data - this means the values are remembered
         const el = document.getElementsByClassName("cart_toggle");

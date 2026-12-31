@@ -856,11 +856,16 @@ class Dot
 			// --- Printing ---
 			// "Combined" type
 			if ($this->settings["diagram_type"] == "combined") {
+				$is_rounded = (int) $this->settings['indi_tile_shape'] !== 0;
 				if ($i == 0) {
-					$out .= "label=<";
+					// Without a margin, so the arrows end at the tile
+					$out .= "margin=0, label=<";
+
+					// Rounded tiles need some space between them
+					$spacing = $is_rounded ? 3 : 0;
 
 					// --- Print table ---
-					$out .= "<TABLE COLOR=\"" . $this->settings["border_col"] . "\" BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"2\" CELLSPACING=\"0\">";
+					$out .= "<TABLE COLOR=\"" . $this->settings["border_col"] . "\" BORDER=\"0\" CELLBORDER=\"0\" CELLPADDING=\"2\" CELLSPACING=\"$spacing\">";
 
 					// --- Print couple ---
 					$out .= "<TR>";
@@ -898,13 +903,17 @@ class Dot
 
 				// --- Print marriage ---
 				if (!$isDummy && ($hasContent || $noPartners) && $enabled) {
+					// Only tables can be filled with rounded corners
+					$cell_colour = $is_rounded ? '' : " BGCOLOR=\"" . $fill_colour . "\"";
 					$out .= "<TR>";
 					if ($this->settings["add_links"]) {
-						$out .= "<TD COLSPAN=\"2\" CELLPADDING=\"0\" PORT=\"marr\" TARGET=\"_BLANK\" HREF=\"" . $this->convertToHTMLSC($link) . "\" BGCOLOR=\"" . $fill_colour . "\">"; #ESL!!! 20090213 without convertToHTMLSC the dot file has invalid data
+						$out .= "<TD COLSPAN=\"2\" CELLPADDING=\"0\" PORT=\"marr\" TARGET=\"_BLANK\" HREF=\"" . $this->convertToHTMLSC($link) . "\"$cell_colour>"; #ESL!!! 20090213 without convertToHTMLSC the dot file has invalid data
 					} else {
-						$out .= "<TD COLSPAN=\"2\" CELLPADDING=\"0\" PORT=\"marr\" BGCOLOR=\"" . $fill_colour . "\">";
+						$out .= "<TD COLSPAN=\"2\" CELLPADDING=\"0\" PORT=\"marr\"$cell_colour>";
 					}
-					$out .= "<TABLE  CELLBORDER=\"0\">";
+					$out .= $is_rounded
+						? "<TABLE STYLE=\"ROUNDED\" COLOR=\"" . $this->settings["border_col"] . "\" BGCOLOR=\"" . $fill_colour . "\" CELLBORDER=\"0\">"
+						: "<TABLE  CELLBORDER=\"0\">";
 					if (($hasMarriages) || (!$hasDivorces)) {
 						$out .= "<TR>";
 						$out .= "<TD>";
