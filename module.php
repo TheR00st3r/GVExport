@@ -449,8 +449,10 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
             if (str_starts_with($diagram['hash'], $state)) {
                 $dot->known = $read($diagram)[5];
             }
+            // Not the one from the cache: guests share it, so another guest may have saved a different diagram by now
+            $diagram = $create();
             $cache->forget($key);
-            $diagram = $cache->remember($key, $create);
+            $cache->remember($key, fn (): array => $diagram);
         }
         [$out, $dot->individuals, $dot->families, $dot->messages, $dot->structure] = $read($diagram);
         return $out;

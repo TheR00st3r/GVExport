@@ -22,6 +22,7 @@ Unreleased
   - Changed   : Only the development version of webtrees (2.3) is supported
   - Fix       : Translations of the module were not used with the development version of webtrees
   - Fix       : Diagrams requested at the same time by guests could be mixed up in the browser view
+  - Fix       : Clicking an individual or family in the diagram did nothing in new versions of Chrome
   - Fix       : Diagram search box did not open with the development version of webtrees
   - Fix       : Colouring by age failed with the development version of webtrees, and never showed colours between the low and high colour
   - Fix       : Diagram failed when step-siblings were included, and when colouring by shared notes, with the development version of webtrees
