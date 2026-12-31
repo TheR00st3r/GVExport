@@ -113,7 +113,7 @@ use Fisharebest\Webtrees\I18N;
 
     <div class="sidebar__buttons">
         <button type="submit" class="btn btn-primary update-browser-rendering" id="update-browser" <?php if ($vars["auto_update"]) { echo 'style="display: none"'; } ?>><?= I18N::translate('Update') ?></button>
-        <button type="submit" class="btn btn-secondary main-action" name="download"><?= I18N::translate('Download') ?></button>
+        <button type="submit" class="btn btn-<?= $vars["auto_update"] ? 'primary' : 'secondary' ?> main-action" name="download"><?= I18N::translate('Download') ?></button>
         <a href="<?= $module->chartUrl($individual, ['reset' => '1']) ?>" class="btn btn-outline-secondary" id="gve_reset"><?= I18N::translate('Reset') ?></a>
         <button id="help-about" class="btn btn-outline-secondary" name="help"><?= I18N::translate('Help') ?></button>
     </div>

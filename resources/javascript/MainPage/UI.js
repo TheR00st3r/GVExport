@@ -161,7 +161,6 @@ const UI = {
                 toast.remove();
             }, 5500);
             toastParent.appendChild(toast);
-            toast.setAttribute("style", " margin-left: -"+toast.clientWidth/2 + "px; width:" + toast.clientWidth + "px");
             toast.setAttribute("onclick", "return showHelp('message_history');");
             toast.className += " show";
         }
@@ -1175,44 +1174,6 @@ const UI = {
             event.preventDefault();
             UI.helpPanel.showHelpSidebar(event.target.getAttribute('data-help'));
             UI.contextMenu.clearContextMenu();
-        }
-    },
-
-    /**
-     * When page loaded, make changes if theme chosen doesn't work nicely
-     *
-     */
-    fixTheme() {
-        try {
-            // first, what theme?
-            let theme = '';
-            let dropdownMenu = document.querySelector('.menu-theme');
-            if (dropdownMenu) {
-                let activeItem = dropdownMenu.querySelector('.dropdown-item.active');
-                if (activeItem) {
-                    theme = activeItem.textContent.trim();
-                }
-            }
-
-            if (theme === 'webtrees') {
-                // Set the webtrees blue colours that are for some reason not stored in a css variable
-                // We do this here rather than hard coding the colour we want so we don't break other themes.
-                let elements = document.querySelectorAll('.sidebar-labels');
-                for (let i = 0; i < elements.length; i++) {
-                    elements[i].classList.add('theme-webtrees-labels');
-                }
-
-                elements = document.querySelectorAll('.options-panel-background');
-                for (let i = 0; i < elements.length; i++) {
-                    elements[i].classList.add('theme-webtrees-options');
-                }
-
-                // Make colour behind headings white instead of theme colour leaking through
-                let form = document.getElementById('gvexport');
-                form.style.background = '#ffffff';
-            }
-        } catch (e) {
-            // ignore if theme doesn't like us messing with it
         }
     },
 

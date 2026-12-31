@@ -11,6 +11,8 @@ Unreleased
   - New       : Buttons on the diagram to zoom, to show the whole diagram, and to undo and redo changes (also with Ctrl+Z and Ctrl+Y)
   - New       : Templates in the options sidebar to change several settings with one click
   - New       : Diagram, menus and buttons can be used with the keyboard
+  - New       : Dark mode, if the theme of webtrees uses it
+  - Changed   : New design of the options sidebar, with a card for each section and the labels above the fields
   - Changed   : The diagram is shown next to the options sidebar instead of behind it, the sidebar is closed at first on small screens
   - Changed   : On phones the context menu opens at the bottom of the screen, and the toolbar is behind a button
   - Changed   : Less common options in the context menu of individuals are shown after choosing "More options"

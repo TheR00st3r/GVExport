@@ -56,7 +56,6 @@ const App = {
         document.querySelector(".sidebar_toggle a").addEventListener("click", UI.showSidebar);
         UI.helpPanel.init();
         UI.contextMenu.init();
-        UI.fixTheme();
         Form.sharedNotePanel.init();
 
         // Change events
