@@ -2174,14 +2174,14 @@ class Dot
 		$famID = $family->xref();
 
 		try {
-			$individual = Auth::checkIndividualAccess($child, true);
-			$family = Auth::checkFamilyAccess($family, true);
+			Auth::checkEditAccess($child);
+			Auth::checkEditAccess($family);
 		} catch (HttpForbiddenException $e) {
 			return '';
 		}
 
 		$pedigree = '';
-		foreach ($individual->facts(['FAMC']) as $fact) {
+		foreach ($child->facts(['FAMC']) as $fact) {
 			if ($family === $fact->target()) {
 				$pedigree = $fact->attribute('PEDI');
 				break;
@@ -2190,7 +2190,7 @@ class Dot
 
 		$label_adopted_by = '';
 		if ($pedigree === PedigreeLinkageType::VALUE_ADOPTED) {
-			foreach ($individual->facts(['ADOP']) as $fact) {
+			foreach ($child->facts(['ADOP']) as $fact) {
 				$adopt_family = $fact->attribute('FAMC');
 				if ('@' . $famID . '@' === $adopt_family) {
 

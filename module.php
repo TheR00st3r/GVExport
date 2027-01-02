@@ -167,7 +167,9 @@ class GVExport extends AbstractModule implements ModuleCustomInterface, ModuleCh
     public function getIndividual(Tree $tree, String $xref): Individual
     {
         $individual = Registry::individualFactory()->make($xref, $tree);
-        return Auth::checkIndividualAccess($individual, false, true);
+        Auth::checkRecordAccess($individual);
+
+        return $individual;
     }
 
     /**
