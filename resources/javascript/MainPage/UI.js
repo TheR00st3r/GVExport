@@ -40,7 +40,8 @@ const UI = {
         const left = !sidebar.hidden && window.innerWidth >= UI.SIDE_BY_SIDE_WIDTH ? sidebar.offsetWidth + 10 : margin;
         const footerEl = document.querySelector('.wt-footers');
         const footerHeight = footerEl ? footerEl.getBoundingClientRect().height : 50;
-        const height = window.innerHeight - document.querySelector('.wt-header-wrapper').getBoundingClientRect().height - footerHeight;
+        // The diagram and the footer fill the window, so nothing is cut off at the bottom
+        const height = window.innerHeight - (container.getBoundingClientRect().top + window.scrollY) - footerHeight;
 
         container.style.height = height + 'px';
         container.style.width = (window.innerWidth - left - margin) + 'px';
@@ -432,20 +433,20 @@ const UI = {
             if (card && generation !== undefined) {
                 div.querySelector('.gve-card-generation').textContent = Interactive.generationName(generation);
             }
-            UI.contextMenu.addContextMenuOption('👤', 'Open individual\'s page', UI.tile.openContextMenuUrl);
-            UI.contextMenu.addContextMenuOption('🔗', 'Show relationship to another person', UI.tile.showRelationshipContextMenu);
-            UI.contextMenu.addContextMenuOption('➕', 'Add individual to list of starting individuals', UI.tile.addIndividualToStartingIndividualsContextMenu);
-            UI.contextMenu.addContextMenuOption('🔄', 'Replace starting individuals with this individual', UI.tile.replaceStartingIndividualsContextMenu);
+            UI.contextMenu.addContextMenuOption('user', 'Open individual\'s page', UI.tile.openContextMenuUrl);
+            UI.contextMenu.addContextMenuOption('share-alt', 'Show relationship to another person', UI.tile.showRelationshipContextMenu);
+            UI.contextMenu.addContextMenuOption('plus', 'Add individual to list of starting individuals', UI.tile.addIndividualToStartingIndividualsContextMenu);
+            UI.contextMenu.addContextMenuOption('sync-alt', 'Replace starting individuals with this individual', UI.tile.replaceStartingIndividualsContextMenu);
             UI.contextMenu.addMoreOption();
-            UI.contextMenu.addContextMenuOption('🛑', 'Add this individual to the list of stopping individuals', UI.tile.addIndividualToStoppingIndividualsContextMenu);
-            UI.contextMenu.addContextMenuOption('🚫', 'Replace stopping individuals with this individual', UI.tile.replaceStoppingIndividualsContextMenu);
-            UI.contextMenu.addContextMenuOption('🖍️', 'Add to list of individuals to highlight', UI.tile.highlightIndividualContextMenu);
-            UI.contextMenu.addContextMenuOption('❤️', 'Add a partner', UI.tile.addPartnerContextMenu);
-            UI.contextMenu.addContextMenuOption('🧑‍🧒', 'Add a parent', UI.tile.addParentContextMenu);
+            UI.contextMenu.addContextMenuOption('stop', 'Add this individual to the list of stopping individuals', UI.tile.addIndividualToStoppingIndividualsContextMenu);
+            UI.contextMenu.addContextMenuOption('ban', 'Replace stopping individuals with this individual', UI.tile.replaceStoppingIndividualsContextMenu);
+            UI.contextMenu.addContextMenuOption('paint-brush', 'Add to list of individuals to highlight', UI.tile.highlightIndividualContextMenu);
+            UI.contextMenu.addContextMenuOption('infinity', 'Add a partner', UI.tile.addPartnerContextMenu);
+            UI.contextMenu.addContextMenuOption('sitemap', 'Add a parent', UI.tile.addParentContextMenu);
             if (xrefInCart) {
-                UI.contextMenu.addContextMenuOption('🛒', 'Remove from clippings cart', UI.tile.removeIndividualFromCartContextMenu);
+                UI.contextMenu.addContextMenuOption('minus-square', 'Remove from clippings cart', UI.tile.removeIndividualFromCartContextMenu);
             } else {
-                UI.contextMenu.addContextMenuOption('🛒', 'Add to clippings cart', UI.tile.addIndividualToCartContextMenu);
+                UI.contextMenu.addContextMenuOption('plus-square', 'Add to clippings cart', UI.tile.addIndividualToCartContextMenu);
             }
             UI.contextMenu.open(e);
         },
@@ -473,14 +474,14 @@ const UI = {
             const xrefInCart = await Data.api.isXrefInClippingsCart(xref);
             div.setAttribute("data-xref",  xref);
             div.setAttribute("data-url",  url);
-            UI.contextMenu.addContextMenuOption('👥', 'Open family page', UI.tile.openContextMenuUrl);
-            UI.contextMenu.addContextMenuOption('👶', 'Add a child', UI.tile.addChildContextMenu);
-            UI.contextMenu.addContextMenuOption('🖍️', 'Add to list of families to highlight', UI.tile.highlightFamilyContextMenu);
-            UI.contextMenu.addContextMenuOption('🧑‍🧑‍🧒‍🧒', 'Change family members', UI.tile.changeFamilyMembersContextMenu);
+            UI.contextMenu.addContextMenuOption('users', 'Open family page', UI.tile.openContextMenuUrl);
+            UI.contextMenu.addContextMenuOption('children', 'Add a child', UI.tile.addChildContextMenu);
+            UI.contextMenu.addContextMenuOption('paint-brush', 'Add to list of families to highlight', UI.tile.highlightFamilyContextMenu);
+            UI.contextMenu.addContextMenuOption('pencil-alt', 'Change family members', UI.tile.changeFamilyMembersContextMenu);
             if (xrefInCart) {
-                UI.contextMenu.addContextMenuOption('🛒', 'Remove from clippings cart', UI.tile.removeFamilyFromCartContextMenu);
+                UI.contextMenu.addContextMenuOption('minus-square', 'Remove from clippings cart', UI.tile.removeFamilyFromCartContextMenu);
             } else {
-                UI.contextMenu.addContextMenuOption('🛒', 'Add to clippings cart', UI.tile.addFamilyToCartContextMenu);
+                UI.contextMenu.addContextMenuOption('plus-square', 'Add to clippings cart', UI.tile.addFamilyToCartContextMenu);
             }
             UI.contextMenu.open(e);
         },
@@ -1180,7 +1181,7 @@ const UI = {
          * Adds an entry that shows the options added after it
          */
         addMoreOption() {
-            this.addContextMenuOption('⋯', 'More options', (e) => {
+            this.addContextMenuOption('caret-down', 'More options', (e) => {
                 const button = e.currentTarget;
                 document.getElementById('context_list').classList.add('gve-show-all');
                 this.enableContextMenu(...this.position);
@@ -1252,16 +1253,16 @@ const UI = {
         /**
          * Adds an option to the context menu list
          *
-         * @param emoji Emoji to show at the start of line before text
+         * @param icon Icon to show at the start of line before text
          * @param text The text of the option to show
          * @param callback The function to call when option is selected
          */
-        addContextMenuOption(emoji, text, callback) {
+        addContextMenuOption(icon, text, callback) {
             const div = document.getElementById('context_list');
             let el = document.createElement('button');
             el.type = 'button';
             el.setAttribute('class', 'settings_ellipsis_menu_item');
-            el.innerHTML = '<span class="settings_ellipsis_menu_icon" aria-hidden="true">' + emoji + '</span><span>' + TRANSLATE[text] + '</span>';
+            el.innerHTML = '<span class="settings_ellipsis_menu_icon" aria-hidden="true"><i class="fa-solid fa-' + icon + '"></i></span><span>' + TRANSLATE[text] + '</span>';
             div.appendChild(el);
             el.addEventListener("click", (e) => {
                 callback(e);
@@ -1289,19 +1290,19 @@ const UI = {
                     id = id.trim();
                     let div = document.createElement('div');
                     div.setAttribute('class', 'settings_ellipsis_menu');
-                    UI.savedSettings.addSettingsMenuOption(id, div, '❌', 'Delete', UI.savedSettings.deleteSettingsMenuAction);
-                    UI.savedSettings.addSettingsMenuOption(id, div, '💻', 'Download', UI.savedSettings.downloadSettingsFileMenuAction);
-                    UI.savedSettings.addSettingsMenuOption(id, div, '🏷️', 'Rename', UI.savedSettings.renameSettingsMenuAction);
+                    UI.savedSettings.addSettingsMenuOption(id, div, 'trash-alt', 'Delete', UI.savedSettings.deleteSettingsMenuAction);
+                    UI.savedSettings.addSettingsMenuOption(id, div, 'download', 'Download', UI.savedSettings.downloadSettingsFileMenuAction);
+                    UI.savedSettings.addSettingsMenuOption(id, div, 'pencil-alt', 'Rename', UI.savedSettings.renameSettingsMenuAction);
                     if (loggedIn) {
-                        UI.savedSettings.addSettingsMenuOption(id, div, '🔗', 'Copy link', UI.savedSettings.copySavedSettingsLinkMenuAction);
+                        UI.savedSettings.addSettingsMenuOption(id, div, 'copy', 'Copy link', UI.savedSettings.copySavedSettingsLinkMenuAction);
                         if (token !== '') {
-                            UI.savedSettings.addSettingsMenuOption(id, div, '🚫', 'Revoke link', UI.savedSettings.revokeSavedSettingsLinkMenuAction, token);
+                            UI.savedSettings.addSettingsMenuOption(id, div, 'unlink', 'Revoke link', UI.savedSettings.revokeSavedSettingsLinkMenuAction, token);
                         }
                         if (MY_FAVORITES_MODULE_ACTIVE) {
-                            UI.savedSettings.addSettingsMenuOption(id, div, '🌟', 'Add to My favourites', UI.savedSettings.addUrlToMyFavouritesMenuAction);
+                            UI.savedSettings.addSettingsMenuOption(id, div, 'star', 'Add to My favourites', UI.savedSettings.addUrlToMyFavouritesMenuAction);
                         }
                         if (TREE_FAVORITES_MODULE_ACTIVE) {
-                            UI.savedSettings.addSettingsMenuOption(id, div, '🌲', 'Add to Tree favourites', UI.savedSettings.addUrlToTreeFavourites);
+                            UI.savedSettings.addSettingsMenuOption(id, div, 'tree', 'Add to Tree favourites', UI.savedSettings.addUrlToTreeFavourites);
                         }
                     }
                     event.target.appendChild(div);
@@ -1314,15 +1315,15 @@ const UI = {
          *
          * @param id
          * @param div
-         * @param emoji
+         * @param icon
          * @param text
          * @param callback
          * @param token
          */
-        addSettingsMenuOption(id, div, emoji, text, callback, token = '') {
+        addSettingsMenuOption(id, div, icon, text, callback, token = '') {
             let el = document.createElement('a');
             el.setAttribute('class', 'settings_ellipsis_menu_item');
-            el.innerHTML = '<span class="settings_ellipsis_menu_icon">' + emoji + '</span><span>' + TRANSLATE[text] + '</span>';
+            el.innerHTML = '<span class="settings_ellipsis_menu_icon" aria-hidden="true"><i class="fa-solid fa-' + icon + '"></i></span><span>' + TRANSLATE[text] + '</span>';
             el.id = id;
             el.token = token;
             el.addEventListener("click", (e) => {

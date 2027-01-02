@@ -134,7 +134,7 @@ msgstr "DPI (Punkte pro Zoll)"
 
 #: 
 msgid "Show options"
-msgstr "Auswahlmöglichkeiten zeigen"
+msgstr "Einstellungen anzeigen"
 
 #: 
 msgid "Top-to-bottom"

@@ -1066,6 +1066,8 @@ h4 {
 
 .gve-small #gve_counts {
     left: 60px;
+    flex-direction: column;
+    max-width: none;
 }
 
 .gve-small.gve-show-timeline #gve_counts {
@@ -1130,6 +1132,11 @@ h4 {
 
 #gve_year {
     width: min(300px, 40vw);
+}
+
+.gve-small #gve_year {
+    flex: 1;
+    min-width: 0;
 }
 
 .gve-card {
