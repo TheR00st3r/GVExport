@@ -265,10 +265,10 @@ class Person
 
         // --- Printing the INDI details ---
         // Convert birth & death place to get rid of characters which mess up the HTML output
-        $birthplace = Dot::convertToHTMLSC($birthplace);
+        $birthplace = Dot::wrapPlace($birthplace, $birthdate);
         if ($is_dead) {
-            $death_place = Dot::convertToHTMLSC($death_place);
-            $burial_place = Dot::convertToHTMLSC($burial_place);
+            $death_place = Dot::wrapPlace($death_place, $death_date);
+            $burial_place = Dot::wrapPlace($burial_place, $burial_date);
         }
         if ($this->dot->settings["add_links"] || !isset($_REQUEST["download"])) {
             $href = "TARGET=\"_blank\" HREF=\"" . Dot::convertToHTMLSC($link) . "\"";

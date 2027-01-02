@@ -268,6 +268,7 @@ class Dot
 				$death = $i->getDeathDate()->gregorianYear();
 				$this->known['people'][$pid] = [
 					'name' => html_entity_decode(strip_tags($i->fullName()), ENT_QUOTES | ENT_HTML5),
+					'surname' => str_replace('@N.N.', '', $i->getAllNames()[$i->getPrimaryName()]['surname'] ?? ''),
 					'node' => $combined ? null : self::convertID($pid),
 					'birth' => $birth ?: null,
 					// Without a death date, assume dead people did not get older than webtrees considers possible
@@ -449,6 +450,9 @@ class Dot
 						|| ((isset($this->families[$fid]["husb_id"]) && $this->families[$fid]["husb_id"]) || (isset($this->families[$fid]["wife_id"]) && $this->families[$fid]["wife_id"]))
 					) {
 						$out .= $this->printFamily($fid, $nodeName, $sharednotes);
+					} elseif ($this->hasChildInDiagram((string) $fid)) {
+						// Unknown parents. The lines to the children need a start, otherwise Graphviz shows the XREF.
+						$out .= $nodeName . " [shape=point, width=0.1, color=\"" . $this->settings["border_col"] . "\", label=\"\"];\n";
 					}
 				} elseif ($this->settings["diagram_type"] != "combined") {
 					$key = $fid . json_encode($fam_data);
@@ -555,6 +559,16 @@ class Dot
 		return $out;
 	}
 
+	private function hasChildInDiagram(string $fid): bool
+	{
+		foreach ($this->getUpdatedFamily($fid)?->children() ?? [] as $child) {
+			if (isset($this->individuals[$child->xref()])) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
 	 * Gets the colour associated with the given gender
 	 *
@@ -623,7 +637,9 @@ class Dot
 		$out = "digraph WT_Graph {\n";
 		// In horizontal diagrams, one person with a long place name would push all generations apart
 		$equally = in_array($this->settings["graph_dir"], ["LR", "RL"]) ? "" : " equally";
-		$out .= "ranksep=\"" . str_replace("%", "", $this->settings["ranksep"]) * $this->settings["space_base"] / 100 . $equally . "\"\n";
+		// Lines of large diagrams cover long distances between two generations. With little space they lie on top of each other.
+		$space = 1 + min(count($this->individuals) / 750, 9);
+		$out .= "ranksep=\"" . round(str_replace("%", "", $this->settings["ranksep"]) * $this->settings["space_base"] / 100 * $space, 3) . $equally . "\"\n";
 		$out .= "nodesep=\"" . str_replace("%", "", $this->settings["nodesep"]) * $this->settings["space_base"] / 100	 . "\"\n";
 		$out .= "dpi=\"" . $this->settings['dpi'] . "\"\n";
 		$out .= "mclimit=\"" . $this->settings["mclimit"] . "\"\n";
@@ -677,6 +693,8 @@ class Dot
 		$pic_divorce_first_link_array = array();
 
 		$printCount = -1;
+		// The place is in the same line as the date
+		$combined = $this->settings["diagram_type"] == "combined";
 
 		$out .= " [ ";
 
@@ -754,7 +772,7 @@ class Dot
 
 					// Show marriage place
 					if ($this->settings["show_marriage_place"]) {
-						$marriageplace_array[$printCount] = $this->getAbbreviatedPlace($marriageFact->place()->gedcomName(), $this->settings);
+						$marriageplace_array[$printCount] = self::wrapPlace($this->getAbbreviatedPlace($marriageFact->place()->gedcomName(), $this->settings), $combined ? $marriagedate_array[$printCount] : "");
 					} else {
 						$marriageplace_array[$printCount] = "";
 					}
@@ -801,7 +819,7 @@ class Dot
 
 				// Show divorce place
 				if ($this->settings["show_divorce_place"]) {
-					$divorceplace_array[$printCount] = $this->getAbbreviatedPlace($divorceFact->place()->gedcomName(), $this->settings);
+					$divorceplace_array[$printCount] = self::wrapPlace($this->getAbbreviatedPlace($divorceFact->place()->gedcomName(), $this->settings), $combined ? $divorcedate_array[$printCount] : "");
 				} else {
 					$divorceplace_array[$printCount] = "";
 				}
@@ -1896,6 +1914,31 @@ class Dot
 	public static function convertToHTMLSC(string $text): string
 	{
 		return htmlspecialchars($text, ENT_QUOTES, "UTF-8");
+	}
+
+	/**
+	 * A place name for a tile, in several lines if it is long. Otherwise, a few tiles would be much wider than the others.
+	 *
+	 * @param string $place
+	 * @param string $before HTML in the same line, such as a date
+	 * @return string HTML
+	 */
+	public static function wrapPlace(string $place, string $before = ""): string
+	{
+		$max_length = 40;
+		$length = mb_strlen(html_entity_decode(strip_tags($before), ENT_QUOTES | ENT_HTML5, "UTF-8"));
+		$lines = [""];
+		foreach (explode(" ", $place) as $word) {
+			$last = count($lines) - 1;
+			if ($length + mb_strlen($word) > $max_length && $lines[$last] !== "") {
+				$lines[] = $word;
+				$length = mb_strlen($word);
+			} else {
+				$lines[$last] .= ($lines[$last] === "" ? "" : " ") . $word;
+				$length += mb_strlen($word) + 1;
+			}
+		}
+		return implode("<BR />", array_map(self::convertToHTMLSC(...), $lines));
 	}
 
 	/** Linked IDs have a colon, it needs to be replaced
