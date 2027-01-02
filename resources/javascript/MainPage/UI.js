@@ -702,7 +702,7 @@ const UI = {
             let urlDecoded = url.replaceAll('%2F', '/');
             let prettyUrls = urlDecoded.indexOf('route=') === -1;
             let pos = urlDecoded.lastIndexOf('/family/');
-            let addUrl = urlDecoded.substring(0,pos) + '/change-family-members' + (prettyUrls ? '?' : '&') + 'xref=' + xref;
+            let addUrl = urlDecoded.substring(0,pos) + '/change-family-members' + (prettyUrls ? '?' : '&') + 'family=' + xref;
             window.open(addUrl,'_blank');
         },
 

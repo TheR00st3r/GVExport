@@ -36,6 +36,7 @@ Unreleased
   - Fix       : Diagram failed when a shared note used for colouring had been deleted
   - Fix       : Changes to the clippings cart could be lost while a diagram was generated
   - Fix       : Reading the translations slowed down every page of webtrees
+  - Change    : Updated the browser libraries Viz.js (now 3.32.0), jsPDF (now 4.2.1) and panzoom (now 9.4.4)
 
 Version 2.2.7 (2026-02-14)
   - New       : Added an option to remove an individual or family from the clippings cart

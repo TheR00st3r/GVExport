@@ -397,7 +397,7 @@ export async function setNonDefaults(page: Page, admin: Boolean) {
 
         // Save and update
         await page.getByRole('button', { name: 'save' }).click();
-        await expect(page.getByRole('alert')).toContainText('The preferences for the module ‘GVExport’ have been updated.');
+        await expect(page.getByRole('alert')).toContainText(/The preferences for the module .GVExport. have been updated/);
     } else {
         // Reloading the page while the settings are being saved would load a mix of old and new values
         const saved = page.waitForResponse((response) => {
