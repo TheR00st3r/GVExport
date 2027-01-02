@@ -13,8 +13,40 @@ const Diagram = {
     svg: {
         /** The last drawings by their description. Placing the tiles is slow, so unfolding a branch reuses them. */
         drawings: new Map(),
-        /** Loading Graphviz takes time, and it gets faster while it is used */
+        /** Graphviz in the background. Loading it takes time, and it gets faster while it is used */
         graphviz: null,
+        /** Stops waiting for the drawing in progress, null if there is none */
+        cancel: null,
+
+        /**
+         * Only the newest drawing is of interest, so this stops the one in progress
+         *
+         * @param {string} dot
+         * @param {{name: string, width: string, height: string}[]} images
+         * @returns {Promise<string>} rejected with null if it was stopped
+         */
+        layout(dot, images) {
+            this.cancel?.();
+            this.graphviz ??= new Worker(GRAPHVIZ_WORKER);
+            const worker = this.graphviz;
+            return new Promise((resolve, reject) => {
+                const fail = (error) => {
+                    // It may be busy or out of memory, so start again with a new one
+                    worker.terminate();
+                    this.graphviz = null;
+                    this.cancel = null;
+                    reject(error);
+                };
+                this.cancel = () => fail(null);
+                worker.onerror = (e) => fail(new Error(e.message));
+                worker.onmessage = ({data}) => {
+                    if (data.error) return fail(new Error(data.error));
+                    this.cancel = null;
+                    resolve(data.svg);
+                };
+                worker.postMessage({dot: dot, images: images});
+            });
+        },
 
         /**
          * @param {string} dot
@@ -24,14 +56,7 @@ const Diagram = {
         async draw(dot, images) {
             let drawing = this.drawings.get(dot);
             if (!drawing) {
-                this.graphviz ??= Viz.instance();
-                try {
-                    drawing = (await this.graphviz).renderString(dot, {format: 'svg', images: images});
-                } catch (e) {
-                    this.graphviz = null; // It may be out of memory, so start again with a new one
-                    throw e;
-                }
-                drawing = drawing
+                drawing = (await this.layout(dot, images))
                     // half of bug fix for photos not showing in browser - we change & to %26 in functions_dot.php
                     .replaceAll('%26', '&amp;')
                     // Don't show anything when hovering on blank space
@@ -39,7 +64,7 @@ const Diagram = {
             }
             // Only the last two, as they can be several megabytes
             this.drawings = new Map([...this.drawings].filter(([key]) => key !== dot).slice(-1)).set(dot, drawing);
-            return document.importNode(new DOMParser().parseFromString(drawing, 'image/svg+xml').documentElement, true);
+            return document.adoptNode(new DOMParser().parseFromString(drawing, 'image/svg+xml').documentElement);
         },
 
         /**

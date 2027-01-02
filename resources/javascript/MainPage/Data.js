@@ -777,7 +777,7 @@ const Data = {
     diagram: {
         getXrefs() {
             const rendering = document.getElementById('rendering');
-            const svg = rendering.getElementsByTagName('svg')[0].cloneNode(true);
+            const svg = rendering.getElementsByTagName('svg')[0];
             if (!svg) return [];
             const xrefs = [];
             svg.querySelectorAll('g.node').forEach(nodeEl => {

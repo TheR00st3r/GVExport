@@ -947,7 +947,7 @@ const UI = {
          */
         getPolygonPositionFromXref(xref, nth = 0) {
             const rendering = document.getElementById('rendering');
-            const svg = rendering.getElementsByTagName('svg')[0].cloneNode(true);
+            const svg = rendering.getElementsByTagName('svg')[0];
             let titles = svg.getElementsByTagName('title');
 
             let count = 0;
@@ -991,7 +991,7 @@ const UI = {
          */
         getEllipsePositionFromXref(xref) {
             const rendering = document.getElementById('rendering');
-            const svg = rendering.getElementsByTagName('svg')[0].cloneNode(true);
+            const svg = rendering.getElementsByTagName('svg')[0];
             let titles = svg.getElementsByTagName('title');
             for (let i=0; i<titles.length; i++) {
                 let xrefs = titles[i].innerHTML.split("_");

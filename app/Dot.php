@@ -621,10 +621,14 @@ class Dot
 	function printDOTHeader(): string
 	{
 		$out = "digraph WT_Graph {\n";
-		$out .= "ranksep=\"" . str_replace("%", "", $this->settings["ranksep"]) * $this->settings["space_base"] / 100 . " equally\"\n";
+		// In horizontal diagrams, one person with a long place name would push all generations apart
+		$equally = in_array($this->settings["graph_dir"], ["LR", "RL"]) ? "" : " equally";
+		$out .= "ranksep=\"" . str_replace("%", "", $this->settings["ranksep"]) * $this->settings["space_base"] / 100 . $equally . "\"\n";
 		$out .= "nodesep=\"" . str_replace("%", "", $this->settings["nodesep"]) * $this->settings["space_base"] / 100	 . "\"\n";
 		$out .= "dpi=\"" . $this->settings['dpi'] . "\"\n";
 		$out .= "mclimit=\"" . $this->settings["mclimit"] . "\"\n";
+		// Large diagrams are placed in half the time, and look the same
+		$out .= "nslimit=\"1\"\n";
 		$out .= "rankdir=\"" . $this->settings["graph_dir"] . "\"\n";
 		$out .= "pagedir=\"LT\"\n";
 		$out .= "bgcolor=\"" . $this->settings['background_col'] . "\"\n";

@@ -102,7 +102,6 @@ $usegraphviz = $vars['graphviz_bin'] != "";
         </span>
     </div>
 </div>
-<script src="<?= $module->assetUrl('javascript/viz-standalone.js'); ?>"></script>
 <script src="<?= $module->assetUrl('javascript/panzoom.min.js'); ?>"></script>
 <script src="<?= $module->assetUrl('javascript/gvexport.js'); ?>"></script>
 <script src="<?= $module->assetUrl('javascript/MainPage/App.js'); ?>"></script>
@@ -115,6 +114,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
 <script src="<?= $module->assetUrl('javascript/jspdf.umd.min.js') ?>"></script>
 <script type="text/javascript">
     let graphvizAvailable = <?= $usegraphviz ? "true" : "false" ?>;
+    const GRAPHVIZ_WORKER = <?= json_encode($module->assetUrl('javascript/GraphvizWorker.js') . '#' . rawurlencode($module->assetUrl('javascript/viz-standalone.js'))) ?>;
     let panzoomInst = null;
     let latestRender = 0;
     let renderQueue = Promise.resolve();
@@ -416,7 +416,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
             if (error === null || thisRender !== latestRender) return;
             console.log(error);
             document.getElementById('gve_previous').replaceChildren();
-            if (error.message && error.message.includes("TOTAL_MEMORY")) {
+            if (/memory/i.test(error.message)) {
                 if (graphvizAvailable) {
                     UI.showToast(ERROR_CHAR + <?= json_encode(I18N::translate('Memory limit reached. Please reduce number of records or use download option.')) ?>);
                 } else {
