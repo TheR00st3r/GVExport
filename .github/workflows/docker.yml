@@ -71,12 +71,18 @@ jobs:
           docker exec -u www-data test php index.php tree-import test /tmp/test.ged
           docker exec -u www-data test php index.php site-setting THEME_DIR _webtrees-primer-theme_
           # Draws a diagram, because webtrees main often removes functions that the module uses
-          # The first page is a check for robots that reloads itself. Chrome sometimes saves that one, so try again with its cookie
-          for try in 1 2 3; do
-            google-chrome --headless --user-data-dir="$RUNNER_TEMP/chrome" --window-size=1280,900 --virtual-time-budget=20000 --dump-dom \
-              "http://localhost:8080/module/_GVExport_/Chart/test?xref=X1" > page.html
-            if grep -q 'class="node"' page.html; then break; fi
-          done
+          # Graphviz runs in the background, and the virtual time of Chrome does not wait for that. So wait for the tile.
+          npm install --silent --prefix "$RUNNER_TEMP/browser" playwright-core
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node -e '
+            (async () => {
+              const browser = await require("playwright-core").chromium.launch({channel: "chrome"});
+              const page = await browser.newPage();
+              await page.goto("http://localhost:8080/module/_GVExport_/Chart/test?xref=X1");
+              await page.waitForSelector("#rendering g.node", {state: "attached", timeout: 60000});
+              require("fs").writeFileSync("page.html", await page.content());
+              await browser.close();
+            })().catch((error) => { console.error(error); process.exit(1); });
+          '
           grep -q 'wt-theme-_webtrees-primer-theme_' page.html
           grep -q 'class="node"' page.html
           # The server runs this every day
