@@ -205,6 +205,19 @@ export function runSharedInteractiveTests(role: 'guest' | 'user') {
             await expect(page.locator('#gve_loading')).toHaveText(/^Arranging \d+ people…$/);
         });
 
+        test('photos are loaded when they come into view', async ({ page }) => {
+            await loadGVExport(page);
+            await expect(page.locator('#gve_layer')).toBeAttached();
+            const waiting = await page.evaluate(`(() => {
+                const svg = rendering.querySelector('svg');
+                svg.insertAdjacentHTML('beforeend', '<image data-href="data:," width="999" height="999"/><image data-href="data:," x="99999" width="99" height="99"/>');
+                Interactive.loadPhotos();
+                const count = (element) => element.querySelectorAll('image[data-href]').length;
+                return [count(svg), count(Data.download.copyDiagram()), count(svg)];
+            })()`);
+            expect(waiting).toEqual([1, 0, 1]);
+        });
+
         test('a newer diagram replaces one that is still being placed', async ({ page }) => {
             await loadGVExport(page);
             await expect(page.locator('#rendering svg')).toBeVisible();

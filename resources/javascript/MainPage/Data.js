@@ -286,11 +286,23 @@ const Data = {
         },
 
         /**
+         * Copy of the diagram with all photos
+         *
+         * @returns {SVGSVGElement}
+         */
+        copyDiagram() {
+            const svg = document.getElementById('rendering').getElementsByTagName('svg')[0].cloneNode(true);
+            // Style attribute used for the draggable browser view, remove this to reset to standard SVG
+            svg.removeAttribute("style");
+            svg.querySelectorAll('image[data-href]').forEach((image) => Interactive.loadPhoto(image));
+            return svg;
+        },
+
+        /**
          * Request download of SVG file
          */
         downloadSVGAsText() {
-            const svg = document.getElementById('rendering').getElementsByTagName('svg')[0].cloneNode(true);
-            svg.removeAttribute("style");
+            const svg = this.copyDiagram();
             let svgData = svg.outerHTML.replace(/&nbsp;/g, '');
             // Remove links if link option not enabled
             const el = document.getElementById('add_links');
@@ -330,9 +342,7 @@ const Data = {
         downloadSVGAsImage(type) {
             let dataURL;
             
-            const svg = document.getElementById('rendering').getElementsByTagName('svg')[0].cloneNode(true);
-            // Style attribute used for the draggable browser view, remove this to reset to standard SVG
-            svg.removeAttribute("style");
+            const svg = this.copyDiagram();
 
             const canvas = document.createElement("canvas");
             const img = document.createElement("img");

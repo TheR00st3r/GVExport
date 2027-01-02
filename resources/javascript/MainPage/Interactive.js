@@ -31,6 +31,7 @@ const Interactive = {
     /** What to draw when zoomed far out, null until it is needed, see buildOverview() */
     overview: null,
     overviewFrame: null,
+    photoTimer: null,
     hoverId: null,
     hoverTimer: null,
     pathFrom: null,
@@ -393,6 +394,28 @@ const Interactive = {
         this.moveBandLabels(x, y, scale);
         this.updateMinimap(x, y, scale);
         this.updateOverview();
+        clearTimeout(this.photoTimer);
+        this.photoTimer = setTimeout(() => this.loadPhotos(), 150);
+    },
+
+    /**
+     * Load the photos in and near the view. There can be hundreds of them in large diagrams.
+     */
+    loadPhotos() {
+        const MIN_SIZE = 6; // px
+        if (rendering.classList.contains('gve-far')) return;
+        const view = rendering.getBoundingClientRect();
+        rendering.querySelectorAll('svg image[data-href]').forEach((image) => {
+            const box = image.getBoundingClientRect();
+            const isNear = box.right > view.left - view.width / 2 && box.left < view.right + view.width / 2
+                && box.bottom > view.top - view.height / 2 && box.top < view.bottom + view.height / 2;
+            if (isNear && box.width >= MIN_SIZE) this.loadPhoto(image);
+        });
+    },
+
+    loadPhoto(image) {
+        image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', image.dataset.href);
+        image.removeAttribute('data-href');
     },
 
     // ---------------------------------------------------------------- Moving the view
@@ -842,7 +865,7 @@ const Interactive = {
 
     drawMinimap() {
         const canvas = document.getElementById('gve_minimap');
-        const MAX_WIDTH = 200;
+        const MAX_WIDTH = document.getElementById('gve_minimap').closest('.gve-small') ? 150 : 200;
         const MAX_HEIGHT = 140;
         this.minimapScale = Math.min(MAX_WIDTH / this.size.width, MAX_HEIGHT / this.size.height);
         canvas.width = Math.max(this.size.width * this.minimapScale, 20);

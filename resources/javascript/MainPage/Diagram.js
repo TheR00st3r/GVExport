@@ -59,6 +59,8 @@ const Diagram = {
                 drawing = (await this.layout(dot, images))
                     // half of bug fix for photos not showing in browser - we change & to %26 in functions_dot.php
                     .replaceAll('%26', '&amp;')
+                    // Photos are loaded when they come into view, see Interactive.loadPhotos()
+                    .replace(/<image xlink:href=/g, '<image data-href=')
                     // Don't show anything when hovering on blank space
                     .replace('<title>WT_Graph</title>', '');
             }
