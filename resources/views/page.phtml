@@ -290,7 +290,7 @@ $usegraphviz = $vars['graphviz_bin'] != "";
                 // The old diagram stays visible until the new one is ready
                 document.getElementById('gve_previous').replaceChildren(...rendering.childNodes);
             }
-            rendering.innerHTML = '<div class="d-flex justify-content-center h-100"><div class="spinner-border align-self-center" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+            rendering.innerHTML = '<div class="d-flex flex-column align-items-center justify-content-center gap-3 h-100"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div><div id="gve_loading" role="status"></div></div>';
         }
         rendering.hidden = false;
 
@@ -357,6 +357,9 @@ $usegraphviz = $vars['graphviz_bin'] != "";
                     height: '150px'
                 };
             });
+            // Replaced by the diagram right away, unless there are many people
+            const count = Interactive.countVisible(structure.people).toLocaleString(document.documentElement.lang);
+            rendering.querySelector('#gve_loading')?.replaceChildren(TRANSLATE['Arranging %s people…'].replace('%s', () => count));
             return Diagram.svg.draw(lastDotStr, images);
 
         }).then(function(element) {

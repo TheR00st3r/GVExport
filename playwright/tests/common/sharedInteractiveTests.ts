@@ -190,10 +190,19 @@ export function runSharedInteractiveTests(role: 'guest' | 'user') {
             const drawn = await page.locator('#gve_overview').evaluate((canvas: HTMLCanvasElement) =>
                 canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0));
             expect(drawn).toBe(true);
+            const labels = await page.evaluate('Interactive.nodes.length > 3 && Interactive.getSurnameLabels(0.1).every((label) => label.text !== "")');
+            expect(labels).toBe(true);
 
             await page.evaluate('panzoomInst.zoomAbs(0, 0, 1)');
             await expect(page.locator('#gve_overview')).toBeHidden();
             await expect(page.locator('#rendering svg')).toHaveCSS('opacity', '1');
+        });
+
+        test('number of people is shown while a large diagram is arranged', async ({ page }) => {
+            await loadGVExport(page);
+            await expect(page.locator('#gve_layer')).toBeAttached();
+            await page.evaluate(`Diagram.svg.drawings.clear(); Diagram.svg.layout = () => new Promise(() => {}); updateRender();`);
+            await expect(page.locator('#gve_loading')).toHaveText(/^Arranging \d+ people…$/);
         });
 
         test('a newer diagram replaces one that is still being placed', async ({ page }) => {

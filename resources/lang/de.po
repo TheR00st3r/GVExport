@@ -2765,3 +2765,6 @@ msgstr "Die Verbindung zum Server wurde unterbrochen. Bitte versuchen Sie es noc
 
 msgid "Modern design"
 msgstr "Modernes Design"
+
+msgid "Arranging %s people…"
+msgstr "%s Personen werden angeordnet …"

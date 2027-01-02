@@ -142,17 +142,24 @@ const Interactive = {
      * Show how many people, families and photos are in the diagram, without the folded branches
      */
     updateCounts() {
-        const folded = new Set(this.formList('folded_xrefs'));
-        const count = (records) => Object.keys(records).filter((id) => !folded.has(id)).length;
         const counts = {
-            individuals: count(this.graph.people),
-            families: count(this.graph.families),
+            individuals: this.countVisible(this.graph.people),
+            families: this.countVisible(this.graph.families),
             photos: rendering.querySelectorAll('svg image').length,
         };
         for (const type in counts) {
             document.getElementById('gve_count_' + type).textContent = counts[type].toLocaleString(document.documentElement.lang);
         }
         document.getElementById('gve_counts').classList.add('show');
+    },
+
+    /**
+     * @param {Object} records people or families by XREF
+     * @returns {number} without the folded branches
+     */
+    countVisible(records) {
+        const folded = new Set(this.formList('folded_xrefs'));
+        return Object.keys(records).filter((id) => !folded.has(id)).length;
     },
 
     // ---------------------------------------------------------------- Family graph
@@ -868,7 +875,46 @@ const Interactive = {
             const colour = [...element.querySelectorAll('polygon, path')].map((shape) => shape.getAttribute('fill')).find((fill) => !['none', 'transparent', '#ffffff', 'white', null].includes(fill));
             return {element: this.tiles.get(people.find((xref) => this.tiles.has(xref)))?.[0] ?? element, box: box, colour: colour ?? '#6c757d', main: people.includes(this.graph.roots[0])};
         });
-        return {edges: edges, tiles: tiles};
+        return {edges: edges, tiles: tiles, labels: new Map()};
+    },
+
+    /**
+     * The most common surname of each part of the diagram. Names of large groups come first, and get the place if there is
+     * not enough space for all. The result is the same while moving around, and for similar zoom levels.
+     *
+     * @returns {{text: string, x: number, y: number}[]}
+     */
+    getSurnameLabels(scale) {
+        const level = Math.round(Math.log2(scale) * 2) / 2;
+        if (this.overview.labels.has(level)) return this.overview.labels.get(level);
+
+        const MIN_PEOPLE = 3;
+        const [width, height] = [130, 44].map((size) => size / 2 ** level);
+        const areas = new Map();
+        this.nodes.forEach(({box, people}) => {
+            const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+            const area = Math.floor(x / width) + ',' + Math.floor(y / height);
+            people.forEach((xref) => {
+                const surname = this.graph.people[xref].surname;
+                if (!surname) return;
+                if (!areas.has(area)) areas.set(area, new Map());
+                const group = areas.get(area).get(surname) ?? {text: surname, count: 0, x: 0, y: 0};
+                areas.get(area).set(surname, {text: surname, count: group.count + 1, x: group.x + x, y: group.y + y});
+            });
+        });
+
+        const labels = [];
+        [...areas.values()].map((groups) => [...groups.values()].reduce((a, b) => b.count > a.count ? b : a))
+            .filter((group) => group.count >= MIN_PEOPLE)
+            .sort((a, b) => b.count - a.count)
+            .forEach(({text, count, x, y}) => {
+                const label = {text: text, x: x / count, y: y / count};
+                // The same name once more only if it is further away
+                const isFree = (other) => Math.abs(other.x - label.x) > width * (other.text === text ? 2 : 1) || Math.abs(other.y - label.y) > height * (other.text === text ? 3 : 0.6);
+                if (labels.every(isFree)) labels.push(label);
+            });
+        this.overview.labels.set(level, labels);
+        return labels;
     },
 
     /**
@@ -918,6 +964,21 @@ const Interactive = {
                 context.fillRect((box.x + box.width / 2) * scale + x - w / 2, (box.y + box.height / 2) * scale + y - h / 2, w, h);
             });
         }
+
+        if (focus) return; // Names would cover the path
+        const style = getComputedStyle(canvas);
+        context.font = '600 12px ' + style.fontFamily;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.lineJoin = 'round';
+        context.lineWidth = 4;
+        context.strokeStyle = style.getPropertyValue('--bs-body-bg');
+        context.fillStyle = style.color;
+        this.getSurnameLabels(scale).forEach((label) => {
+            const position = [label.x * scale + x, label.y * scale + y];
+            context.strokeText(label.text, ...position);
+            context.fillText(label.text, ...position);
+        });
     },
 
     updateMinimap(x, y, scale) {
