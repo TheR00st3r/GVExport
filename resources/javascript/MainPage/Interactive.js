@@ -10,6 +10,7 @@ const Interactive = {
     STORAGE_KEY: 'GVE_interactive',
     HOVER_DELAY: 120, // ms, so sweeping the mouse over the diagram doesn't make it flicker
     MIN_DRAG: 10, // px the mouse can move before a click counts as dragging the diagram
+    OVERVIEW_SCALE: 0.15, // Below this zoom level names can't be read, and tiles of large diagrams would become invisible
 
     /** Which features are switched on, remembered in the browser */
     options: {bands: false, lineage: true, timeline: false, minimap: true},
@@ -27,6 +28,9 @@ const Interactive = {
     size: {width: 0, height: 0},
     layer: null,
     minimapBase: null,
+    /** What to draw when zoomed far out, null until it is needed, see buildOverview() */
+    overview: null,
+    overviewFrame: null,
     hoverId: null,
     hoverTimer: null,
     pathFrom: null,
@@ -126,6 +130,7 @@ const Interactive = {
         this.drawBands();
         this.drawFoldButtons();
         this.drawMinimap();
+        this.overview = null;
         this.setupTimeline();
         this.updateOptions();
         this.updateLevels();
@@ -380,6 +385,7 @@ const Interactive = {
         this.layer.style.setProperty('--gve-grow', Math.min(Math.max(1 / scale, 1), 2).toString());
         this.moveBandLabels(x, y, scale);
         this.updateMinimap(x, y, scale);
+        this.updateOverview();
     },
 
     // ---------------------------------------------------------------- Moving the view
@@ -610,6 +616,7 @@ const Interactive = {
      * @param {Set<string>|null} ids null to show everything normally
      */
     highlight(ids) {
+        this.updateOverview();
         rendering.classList.toggle('gve-focus', ids !== null);
         if (ids === null) return;
         this.tiles.forEach((elements, id) => {
@@ -820,6 +827,7 @@ const Interactive = {
                 element.toggleAttribute('data-gve-unsure', unsure);
             });
         });
+        this.updateOverview();
         document.getElementById('gve_year_text').textContent = TRANSLATE['%s: %s people alive'].replace('%s', year.toString()).replace('%s', alive.toString());
     },
 
@@ -842,6 +850,74 @@ const Interactive = {
             context.fillStyle = people.includes(this.graph.roots[0]) ? '#d9480f' : '#6c757d';
             context.fillRect(box.x * this.minimapScale, box.y * this.minimapScale, Math.max(box.width * this.minimapScale, 2), Math.max(box.height * this.minimapScale, 2));
         });
+    },
+
+    /**
+     * Prepare the simple drawing shown instead of the diagram when zoomed far out
+     */
+    buildOverview() {
+        const svg = rendering.querySelector('svg');
+        // Lines are drawn straight, from the first to the last point Graphviz calculated
+        const [scale, , , x, y] = svg.querySelector('.graph').getAttribute('transform').match(/-?[\d.]+(?=[ )])/g).map(Number);
+        const factor = scale * this.size.width / svg.viewBox.baseVal.width;
+        const edges = this.edges.map(({element}) => {
+            const points = element.querySelector('path')?.getAttribute('d').match(/-?[\d.]+/g).map(Number);
+            return {element: element, line: points && [points[0], points[1], points.at(-2), points.at(-1)].map((value, i) => (value + (i % 2 ? y : x)) * factor)};
+        }).filter(({line}) => line);
+        const tiles = this.nodes.map(({element, people, box}) => {
+            const colour = [...element.querySelectorAll('polygon, path')].map((shape) => shape.getAttribute('fill')).find((fill) => !['none', 'transparent', '#ffffff', 'white', null].includes(fill));
+            return {element: this.tiles.get(people.find((xref) => this.tiles.has(xref)))?.[0] ?? element, box: box, colour: colour ?? '#6c757d', main: people.includes(this.graph.roots[0])};
+        });
+        return {edges: edges, tiles: tiles};
+    },
+
+    /**
+     * Draw again in the next frame, as several things can change at once
+     */
+    updateOverview() {
+        cancelAnimationFrame(this.overviewFrame);
+        this.overviewFrame = requestAnimationFrame(() => this.drawOverview());
+    },
+
+    drawOverview() {
+        const canvas = document.getElementById('gve_overview');
+        const svg = rendering.querySelector('svg');
+        const {x, y, scale} = svg && this.layer?.isConnected ? panzoomInst.getTransform() : {scale: 1};
+        const show = scale < this.OVERVIEW_SCALE;
+        canvas.hidden = !show;
+        rendering.classList.toggle('gve-far', show);
+        if (!show) return;
+
+        this.overview ??= this.buildOverview();
+        const MIN_SIZE = 3; // px
+        const ratio = window.devicePixelRatio;
+        const [width, height] = [rendering.offsetWidth, rendering.offsetHeight];
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        const context = canvas.getContext('2d');
+        context.scale(ratio, ratio);
+        const focus = rendering.classList.contains('gve-focus');
+        const faded = (element) => (focus && !element.hasAttribute('data-gve-lit')) || (this.options.timeline && element.hasAttribute('data-gve-out'));
+
+        for (const fade of [true, false]) {
+            context.globalAlpha = fade ? 0.15 : 1;
+            context.beginPath();
+            this.overview.edges.forEach(({element, line}) => {
+                if (faded(element) !== fade) return;
+                context.moveTo(line[0] * scale + x, line[1] * scale + y);
+                context.lineTo(line[2] * scale + x, line[3] * scale + y);
+            });
+            context.strokeStyle = focus && !fade ? '#d9480f' : '#94a3b8';
+            context.lineWidth = focus && !fade ? 1.5 : 0.5;
+            context.stroke();
+            this.overview.tiles.forEach(({element, box, colour, main}) => {
+                if (faded(element) !== fade) return;
+                const size = main ? 3 * MIN_SIZE : MIN_SIZE;
+                const [w, h] = [Math.max(box.width * scale, size), Math.max(box.height * scale, size)];
+                context.fillStyle = main ? '#d9480f' : colour;
+                context.fillRect((box.x + box.width / 2) * scale + x - w / 2, (box.y + box.height / 2) * scale + y - h / 2, w, h);
+            });
+        }
     },
 
     updateMinimap(x, y, scale) {

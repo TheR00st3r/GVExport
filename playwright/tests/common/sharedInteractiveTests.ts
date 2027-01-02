@@ -179,6 +179,34 @@ export function runSharedInteractiveTests(role: 'guest' | 'user') {
             }).toBe(true);
         });
 
+        test('zoomed far out, a simple drawing replaces the diagram', async ({ page }) => {
+            await loadGVExport(page);
+            await expect(page.locator('.gve-fold').first()).toBeVisible();
+            await expect(page.locator('#gve_overview')).toBeHidden();
+
+            await page.evaluate('panzoomInst.zoomAbs(0, 0, 0.1)');
+            await expect(page.locator('#gve_overview')).toBeVisible();
+            await expect(page.locator('#rendering svg')).toHaveCSS('opacity', '0');
+            const drawn = await page.locator('#gve_overview').evaluate((canvas: HTMLCanvasElement) =>
+                canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0));
+            expect(drawn).toBe(true);
+
+            await page.evaluate('panzoomInst.zoomAbs(0, 0, 1)');
+            await expect(page.locator('#gve_overview')).toBeHidden();
+            await expect(page.locator('#rendering svg')).toHaveCSS('opacity', '1');
+        });
+
+        test('a newer diagram replaces one that is still being placed', async ({ page }) => {
+            await loadGVExport(page);
+            await expect(page.locator('#rendering svg')).toBeVisible();
+            const results = await page.evaluate(`(async () => {
+                const first = Diagram.svg.layout('digraph {a -> b}', []).catch((error) => error);
+                const second = Diagram.svg.layout('digraph {c -> d}', []);
+                return [await first, (await second).includes('<title>c</title>')];
+            })()`);
+            expect(results).toEqual([null, true]);
+        });
+
         test('resetting has to be confirmed', async ({ page }) => {
             await loadGVExport(page);
             await page.locator('#gve_reset').click();

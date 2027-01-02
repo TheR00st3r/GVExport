@@ -893,6 +893,23 @@ h4 {
     position: relative;
 }
 
+/* Simple drawing of large diagrams when zoomed far out. The diagram below still reacts to the mouse. */
+#gve_overview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.gve-far svg {
+    opacity: 0;
+}
+
+.gve-far .gve-fold {
+    display: none;
+}
+
 .gve-band {
     position: absolute;
     display: none;
