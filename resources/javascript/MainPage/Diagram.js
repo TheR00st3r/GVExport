@@ -17,6 +17,8 @@ const Diagram = {
         graphviz: null,
         /** Stops waiting for the drawing in progress, null if there is none */
         cancel: null,
+        /** Counts the calls of draw() */
+        latest: 0,
 
         /**
          * Only the newest drawing is of interest, so this stops the one in progress
@@ -49,6 +51,59 @@ const Diagram = {
         },
 
         /**
+         * Graphviz needs several seconds for thousands of people, so the browser keeps its result for the next visit.
+         * The result is encrypted with its own description. Only the server knows that, so nobody can read the
+         * names and dates on this computer after signing out.
+         *
+         * @param {string} dot
+         * @returns {Promise<{load: function(): Promise<string|null>, save: function(string): Promise<void>}|null>} null if
+         * it is not worth it, or not available
+         */
+        async openStorage(dot) {
+            const MIN_LENGTH = 500000; // Some hundred people, smaller diagrams are fast
+            const MAX_DRAWINGS = 5;
+            // Only available with https
+            if (dot.length < MIN_LENGTH || !window.caches || !window.crypto?.subtle) return null;
+
+            // The address of the worker contains its version
+            const hash = await crypto.subtle.digest('SHA-512', new TextEncoder().encode(GRAPHVIZ_WORKER + dot));
+            const key = await crypto.subtle.importKey('raw', hash.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+            const name = '/gvexport-diagram-' + Array.from(new Uint8Array(hash, 32), (byte) => byte.toString(16).padStart(2, '0')).join('');
+            const cache = await caches.open('gvexport');
+            return {
+                load: async () => {
+                    const data = await (await cache.match(name))?.arrayBuffer();
+                    return data ? new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: data.slice(0, 12)}, key, data.slice(12))) : null;
+                },
+                save: async (svg) => {
+                    const iv = crypto.getRandomValues(new Uint8Array(12));
+                    const data = await crypto.subtle.encrypt({name: 'AES-GCM', iv: iv}, key, new TextEncoder().encode(svg));
+                    await cache.put(name, new Response(new Blob([iv, data])));
+                    const names = await cache.keys();
+                    await Promise.all(names.slice(0, -MAX_DRAWINGS).map((old) => cache.delete(old)));
+                },
+            };
+        },
+
+        /**
+         * @param {string} dot
+         * @param {{name: string, width: string, height: string}[]} images
+         * @returns {Promise<string>} rejected with null if a newer diagram was requested in the meantime
+         */
+        async loadOrLayout(dot, images) {
+            const current = ++this.latest;
+            // The storage can be full or disabled, the diagram is only slower then
+            const ignore = () => null;
+            const storage = await this.openStorage(dot).catch(ignore);
+            const saved = await storage?.load().catch(ignore);
+            if (current !== this.latest) throw null;
+            if (saved) return saved;
+            const svg = await this.layout(dot, images);
+            storage?.save(svg).catch(ignore);
+            return svg;
+        },
+
+        /**
          * @param {string} dot
          * @param {{name: string, width: string, height: string}[]} images
          * @returns {Promise<SVGSVGElement>}
@@ -56,7 +111,7 @@ const Diagram = {
         async draw(dot, images) {
             let drawing = this.drawings.get(dot);
             if (!drawing) {
-                drawing = (await this.layout(dot, images))
+                drawing = (await this.loadOrLayout(dot, images))
                     // half of bug fix for photos not showing in browser - we change & to %26 in functions_dot.php
                     .replaceAll('%26', '&amp;')
                     // Photos are loaded when they come into view, see Interactive.loadPhotos()

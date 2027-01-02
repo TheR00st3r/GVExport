@@ -31,7 +31,7 @@ const Interactive = {
     /** What to draw when zoomed far out, null until it is needed, see buildOverview() */
     overview: null,
     overviewFrame: null,
-    photoTimer: null,
+    stillTimer: null,
     hoverId: null,
     hoverTimer: null,
     pathFrom: null,
@@ -394,8 +394,13 @@ const Interactive = {
         this.moveBandLabels(x, y, scale);
         this.updateMinimap(x, y, scale);
         this.updateOverview();
-        clearTimeout(this.photoTimer);
-        this.photoTimer = setTimeout(() => this.loadPhotos(), 150);
+        // Moves the finished picture, drawing thousands of tiles again each time is slow
+        rendering.classList.add('gve-moving');
+        clearTimeout(this.stillTimer);
+        this.stillTimer = setTimeout(() => {
+            rendering.classList.remove('gve-moving');
+            this.loadPhotos();
+        }, 150);
     },
 
     /**

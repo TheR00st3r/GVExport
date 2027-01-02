@@ -205,6 +205,20 @@ export function runSharedInteractiveTests(role: 'guest' | 'user') {
             await expect(page.locator('#gve_loading')).toHaveText(/^Arranging \d+ people…$/);
         });
 
+        test('drawings of large diagrams are kept encrypted for the next visit', async ({ page }) => {
+            await loadGVExport(page);
+            const result = await page.evaluate(`(async () => {
+                const dot = 'x'.repeat(600000);
+                await (await Diagram.svg.openStorage(dot)).save('<svg>Joe</svg>');
+                const saved = await (await Diagram.svg.openStorage(dot)).load();
+                const other = await (await Diagram.svg.openStorage(dot + 'y')).load();
+                const cache = await caches.open('gvexport');
+                const texts = await Promise.all((await cache.keys()).map(async (name) => (await cache.match(name)).text()));
+                return [saved, other, texts.length, texts.some((text) => text.includes('Joe')), await Diagram.svg.openStorage('small')];
+            })()`);
+            expect(result).toEqual(['<svg>Joe</svg>', null, 1, false, null]);
+        });
+
         test('photos are loaded when they come into view', async ({ page }) => {
             await loadGVExport(page);
             await expect(page.locator('#gve_layer')).toBeAttached();
